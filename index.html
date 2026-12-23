@@ -1,0 +1,3436 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>กระบี่จงมา Interactive Story Atlas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .backdrop-blur-xs {
+      -webkit-backdrop-filter: blur(2px);
+      backdrop-filter: blur(2px);
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useMemo, useEffect, useRef } = React;
+
+    // Inline Lucide SVG Icons (works 100% via double-click file:// without ES module CORS issues)
+    const createIcon = (children) => ({ className = 'w-4 h-4', ...props }) => (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        {...props}
+      >
+        {children}
+      </svg>
+    );
+
+    const BookOpen = createIcon(<><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></>);
+    const Compass = createIcon(<><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></>);
+    const GitCommit = createIcon(<><circle cx="12" cy="12" r="3"/><line x1="3" x2="9" y1="12" y2="12"/><line x1="15" x2="21" y1="12" y2="12"/></>);
+    const Users = createIcon(<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>);
+    const MapIcon = createIcon(<><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></>);
+    const QuoteIcon = createIcon(<><path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/></>);
+    const Shield = createIcon(<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>);
+    const ShieldAlert = createIcon(<><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></>);
+    const Upload = createIcon(<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></>);
+    const Download = createIcon(<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></>);
+    const Sun = createIcon(<><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></>);
+    const Moon = createIcon(<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>);
+    const Search = createIcon(<><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>);
+    const Filter = createIcon(<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>);
+    const ZoomIn = createIcon(<><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/></>);
+    const ZoomOut = createIcon(<><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="8" x2="14" y1="11" y2="11"/></>);
+    const ChevronRight = createIcon(<path d="m9 18 6-6-6-6"/>);
+    const ChevronLeft = createIcon(<path d="m15 18-6-6 6-6"/>);
+    const ChevronDown = createIcon(<path d="m6 9 6 6 6-6"/>);
+    const ChevronUp = createIcon(<path d="m18 15-6-6-6 6"/>);
+    const X = createIcon(<><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>);
+    const CheckCircle2 = createIcon(<><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></>);
+    const HelpCircle = createIcon(<><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></>);
+    const AlertCircle = createIcon(<><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></>);
+    const Eye = createIcon(<><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></>);
+    const EyeOff = createIcon(<><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></>);
+    const Layers = createIcon(<><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></>);
+    const Swords = createIcon(<><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/></>);
+    const Flag = createIcon(<><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></>);
+    const MapPin = createIcon(<><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></>);
+    const Route = createIcon(<><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></>);
+    const Sparkles = createIcon(<><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></>);
+    const ArrowRight = createIcon(<><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></>);
+    const Clock = createIcon(<><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>);
+    const ListOrdered = createIcon(<><line x1="10" x2="21" y1="6" y2="6"/><line x1="10" x2="21" y1="12" y2="12"/><line x1="10" x2="21" y1="18" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></>);
+    const RefreshCw = createIcon(<><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></>);
+    const Database = createIcon(<><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></>);
+    const AlertTriangle = createIcon(<><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></>);
+    const Info = createIcon(<><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></>);
+    const GitCompare = createIcon(<><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></>);
+    const Copy = createIcon(<><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></>);
+    const Check = createIcon(<path d="M20 6 9 17l-5-5"/>);
+    const Shuffle = createIcon(<><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></>);
+    const Tag = createIcon(<><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></>);
+
+    // ============================================================================
+    // 1. DATA SCHEMA DEFINITIONS & ENTITY REGISTRY TEMPLATE (Schema v1.1.0 - 10 Tables)
+    // ============================================================================
+
+    const TEMPLATE_DATASET = {
+      meta: {
+        project: 'กระบี่จงมา Interactive Story Atlas',
+        schema_version: '1.1.0',
+        chapter_range: [1, 300],
+        chunks_loaded: ['template_001_300.json'],
+        generated_note: 'ชุดข้อมูลโครงสร้างจำลอง (ไม่เปิดเผยเนื้อหาจริงจากต้นฉบับ)',
+      },
+      sources: [
+        {
+          id: 'src_0001',
+          title: '[อ้างอิงต้นฉบับ: บทที่ 1]',
+          summary: 'ข้อมูลอ้างอิงโครงสร้างสำหรับเหตุการณ์เริ่มต้น',
+          chapter_start: 1,
+          chapter_end: 1,
+          revealed_at_chapter: 1,
+          source_refs: ['CH-0001'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'src_0015',
+          title: '[อ้างอิงต้นฉบับ: บทที่ 15]',
+          summary: 'ข้อมูลอ้างอิงโครงสร้างสำหรับจุดพบกันของตัวละคร',
+          chapter_start: 15,
+          chapter_end: 15,
+          revealed_at_chapter: 15,
+          source_refs: ['CH-0015'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'src_0102',
+          title: '[อ้างอิงต้นฉบับ: บทที่ 102]',
+          summary: 'ข้อมูลอ้างอิงโครงสร้างสำหรับยุทธภูมิจำลอง 01',
+          chapter_start: 102,
+          chapter_end: 103,
+          revealed_at_chapter: 102,
+          source_refs: ['CH-0102', 'CH-0103'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'src_0150',
+          title: '[อ้างอิงต้นฉบับ: บทที่ 150]',
+          summary: 'ข้อมูลอ้างอิงโครงสร้างสำหรับเหตุการณ์เปิดเผยตัวตนและยุทธภูมิ 02',
+          chapter_start: 150,
+          chapter_end: 151,
+          revealed_at_chapter: 150,
+          source_refs: ['CH-0150'],
+          verification_status: 'inferred',
+        },
+      ],
+      chapters: [
+        {
+          id: 'chap_0001',
+          number: 1,
+          title: '[บทที่ 1: โครงสร้างเปิดเรื่อง]',
+          summary: 'บทเริ่มต้นสำหรับทดสอบโครงสร้างข้อมูล',
+          chapter_start: 1,
+          chapter_end: 1,
+          revealed_at_chapter: 1,
+          source_refs: ['src_0001'],
+          verification_status: 'verified',
+          completeness: 'complete',
+        },
+        {
+          id: 'chap_0002',
+          number: 2,
+          title: '[บทที่ 2: โครงสร้างย้อนความ]',
+          summary: 'บทที่มีเหตุการณ์ย้อนอดีตเพื่อทดสอบการสลับลำดับเวลา',
+          chapter_start: 2,
+          chapter_end: 2,
+          revealed_at_chapter: 2,
+          source_refs: ['src_0001'],
+          verification_status: 'verified',
+          completeness: 'complete',
+        },
+        {
+          id: 'chap_0015',
+          number: 15,
+          title: '[บทที่ 15: โครงสร้างการพบพาน]',
+          summary: 'บททดสอบการพบกันของตัวละครโครงสร้าง A และ B',
+          chapter_start: 15,
+          chapter_end: 15,
+          revealed_at_chapter: 15,
+          source_refs: ['src_0015'],
+          verification_status: 'verified',
+          completeness: 'complete',
+        },
+        {
+          id: 'chap_0045',
+          number: 45,
+          title: '[บทที่ 45: โครงสร้างการแยกทาง]',
+          summary: 'บททดสอบการแยกเส้นทางและสถานะแบบอนุมาน',
+          chapter_start: 45,
+          chapter_end: 45,
+          revealed_at_chapter: 45,
+          source_refs: ['src_0015'],
+          verification_status: 'inferred',
+          completeness: 'partial',
+        },
+        {
+          id: 'chap_0102',
+          number: 102,
+          title: '[บทที่ 102: โครงสร้างยุทธภูมิ 01]',
+          summary: 'บททดสอบยุทธภูมิที่มีตำแหน่งเชิงแผนผัง',
+          chapter_start: 102,
+          chapter_end: 103,
+          revealed_at_chapter: 102,
+          source_refs: ['src_0102'],
+          verification_status: 'verified',
+          completeness: 'complete',
+        },
+        {
+          id: 'chap_0150',
+          number: 150,
+          title: '[บทที่ 150: โครงสร้างจุดเปลี่ยนสำคัญ]',
+          summary: 'บททดสอบการเปิดเผยตัวตนลับและยุทธภูมิแบบแผนภาพลำดับเหตุการณ์',
+          chapter_start: 150,
+          chapter_end: 151,
+          revealed_at_chapter: 150,
+          source_refs: ['src_0150'],
+          verification_status: 'unverified',
+          completeness: 'partial',
+        },
+        {
+          id: 'chap_0210',
+          number: 210,
+          title: '[บทที่ 210: โครงสร้างขยายพื้นที่]',
+          summary: 'บททดสอบการข้ามเขตแดนระดับแคว้นและระบบป้องกันสปอยล์',
+          chapter_start: 210,
+          chapter_end: 210,
+          revealed_at_chapter: 210,
+          source_refs: ['src_0150'],
+          verification_status: 'verified',
+          completeness: 'complete',
+        },
+      ],
+      locations: [
+        {
+          id: 'loc_world_root',
+          name: '[พิภพโครงสร้าง: แผนผังรวม]',
+          summary: 'ระดับสูงสุดของลำดับชั้นสถานที่ รองรับการขยายข้ามทวีปหลังตอนที่ 300',
+          region_level: 'world',
+          parent_location_id: null,
+          schematic_pos: { x: 500, y: 280 },
+          faction_label: 'ภาพรวมทุกฝ่าย',
+          chapter_start: 1,
+          chapter_end: 300,
+          revealed_at_chapter: 1,
+          source_refs: ['src_0001'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'loc_continent_01',
+          name: '[ทวีปโครงสร้าง 01]',
+          summary: 'ทวีปหลักสำหรับช่วงตอนที่ 1–300 ในชุดข้อมูลจำลอง',
+          region_level: 'continent',
+          parent_location_id: 'loc_world_root',
+          schematic_pos: { x: 340, y: 260 },
+          faction_label: '[กลุ่มอำนาจโครงสร้างเหนือ]',
+          chapter_start: 1,
+          chapter_end: 300,
+          revealed_at_chapter: 1,
+          source_refs: ['src_0001'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'loc_continent_02',
+          name: '[ทวีปโครงสร้าง 02 (พื้นที่ขยาย)]',
+          summary: 'ทวีปสำรองสำหรับสาธิตการรองรับเนื้อหาหลังตอนที่ 300+',
+          region_level: 'continent',
+          parent_location_id: 'loc_world_root',
+          schematic_pos: { x: 690, y: 310 },
+          faction_label: '[กลุ่มอำนาจโครงสร้างใต้]',
+          chapter_start: 210,
+          chapter_end: 300,
+          revealed_at_chapter: 210,
+          source_refs: ['src_0150'],
+          verification_status: 'inferred',
+        },
+        {
+          id: 'loc_nation_01',
+          name: '[แคว้นโครงสร้าง 01]',
+          summary: 'แคว้นหลักในทวีปโครงสร้าง 01',
+          region_level: 'nation',
+          parent_location_id: 'loc_continent_01',
+          schematic_pos: { x: 320, y: 240 },
+          faction_label: '[ราชสำนักจำลอง A]',
+          chapter_start: 1,
+          chapter_end: 300,
+          revealed_at_chapter: 1,
+          source_refs: ['src_0001'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'loc_nation_02',
+          name: '[แคว้นโครงสร้าง 02]',
+          summary: 'แคว้นข้างเคียงที่เชื่อมด้วยเส้นทางเดินทาง',
+          region_level: 'nation',
+          parent_location_id: 'loc_continent_01',
+          schematic_pos: { x: 660, y: 290 },
+          faction_label: '[สำนักจำลอง B]',
+          chapter_start: 45,
+          chapter_end: 300,
+          revealed_at_chapter: 45,
+          source_refs: ['src_0015'],
+          verification_status: 'inferred',
+        },
+        {
+          id: 'loc_area_01',
+          name: '[ภูมิภาคโครงสร้าง 01]',
+          summary: 'พื้นที่ระดับภูมิภาคภายในแคว้นโครงสร้าง 01',
+          region_level: 'area',
+          parent_location_id: 'loc_nation_01',
+          schematic_pos: { x: 480, y: 270 },
+          faction_label: '[เขตปกครองจำลอง]',
+          chapter_start: 1,
+          chapter_end: 300,
+          revealed_at_chapter: 1,
+          source_refs: ['src_0001'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'loc_site_01',
+          name: '[สถานที่ย่อยโครงสร้าง 01]',
+          summary: 'จุดเริ่มต้นของเหตุการณ์จำลองบทที่ 1 และจุดพบกันบทที่ 15',
+          region_level: 'site',
+          parent_location_id: 'loc_area_01',
+          schematic_pos: { x: 290, y: 280 },
+          faction_label: '[ชุมชนจำลอง]',
+          chapter_start: 1,
+          chapter_end: 300,
+          revealed_at_chapter: 1,
+          source_refs: ['src_0001'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'loc_site_02',
+          name: '[สถานที่ย่อยโครงสร้าง 02]',
+          summary: 'พื้นที่ตั้งของยุทธภูมิจำลอง 01 ในบทที่ 102',
+          region_level: 'site',
+          parent_location_id: 'loc_area_01',
+          schematic_pos: { x: 690, y: 240 },
+          faction_label: '[เขตปะทะจำลอง]',
+          chapter_start: 45,
+          chapter_end: 300,
+          revealed_at_chapter: 45,
+          source_refs: ['src_0102'],
+          verification_status: 'verified',
+        },
+      ],
+      characters: [
+        {
+          id: 'char_template_a',
+          name: '[ตัวละครโครงสร้าง A]',
+          role: 'ตัวละครหลัก (โครงสร้างจำลอง)',
+          faction: '[ฝ่ายโครงสร้าง 01]',
+          summary: 'ตัวละครต้นแบบสำหรับทดสอบการเชื่อมโยงเหตุการณ์ เส้นทาง และตัวตนลับ',
+          secret_aliases: [
+            {
+              alias: '[ฉายา/ตัวตนลับของตัวละคร A]',
+              revealed_at_chapter: 150,
+            },
+          ],
+          chapter_start: 1,
+          chapter_end: 300,
+          revealed_at_chapter: 1,
+          source_refs: ['src_0001'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'char_template_b',
+          name: '[ตัวละครโครงสร้าง B]',
+          role: 'ตัวละครร่วมเดินทาง (โครงสร้างจำลอง)',
+          faction: '[ฝ่ายโครงสร้าง 01]',
+          summary: 'ตัวละครสำหรับทดสอบโหมดเปรียบเทียบการพบกันและแยกทางกับตัวละคร A',
+          secret_aliases: [],
+          chapter_start: 15,
+          chapter_end: 300,
+          revealed_at_chapter: 15,
+          source_refs: ['src_0015'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'char_template_c',
+          name: '[ตัวละครโครงสร้าง C]',
+          role: 'ตัวละครคู่ขัดแย้ง (โครงสร้างจำลอง)',
+          faction: '[ฝ่ายโครงสร้าง 02]',
+          summary: 'ตัวละครที่ปรากฏในยุทธภูมิจำลอง 01 เพื่อทดสอบการเปรียบเทียบ 3 คน',
+          secret_aliases: [
+            {
+              alias: '[ฐานะที่แท้จริงของตัวละคร C]',
+              revealed_at_chapter: 210,
+            },
+          ],
+          chapter_start: 102,
+          chapter_end: 300,
+          revealed_at_chapter: 102,
+          source_refs: ['src_0102'],
+          verification_status: 'inferred',
+        },
+        {
+          id: 'char_template_hidden',
+          name: '[ตัวละครโครงสร้าง D (ยังไม่ทราบตอนเปิดเผย)]',
+          role: 'ทดสอบระบบซ่อนอัตโนมัติ',
+          faction: '[ไม่ระบุ]',
+          summary: 'รายการนี้ตั้งค่า revealed_at_chapter เป็น null เพื่อยืนยันว่า Spoiler Shield จะซ่อนไว้เสมอ',
+          secret_aliases: [],
+          chapter_start: 250,
+          chapter_end: 300,
+          revealed_at_chapter: null,
+          source_refs: [],
+          verification_status: 'unverified',
+        },
+      ],
+      character_stages: [
+        {
+          id: 'stg_char_a_01',
+          character_id: 'char_template_a',
+          title: '[ช่วงชีวิตที่ 1: จุดเริ่มต้นในพื้นที่เดิม]',
+          summary: 'แบ่งช่วงชีวิตตามจุดเปลี่ยนของเหตุการณ์โดยไม่เดาอายุ',
+          chapter_start: 1,
+          chapter_end: 44,
+          revealed_at_chapter: 1,
+          source_refs: ['src_0001'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'stg_char_a_02',
+          character_id: 'char_template_a',
+          title: '[ช่วงชีวิตที่ 2: ออกเดินทางหลังการแยกทาง]',
+          summary: 'ช่วงเปลี่ยนผ่านเข้าสู่เหตุการณ์ระดับภูมิภาคและยุทธภูมิ 01',
+          chapter_start: 45,
+          chapter_end: 149,
+          revealed_at_chapter: 45,
+          source_refs: ['src_0015'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'stg_char_a_03',
+          character_id: 'char_template_a',
+          title: '[ช่วงชีวิตที่ 3: หลังเปิดเผยตัวตนลับ]',
+          summary: 'ช่วงชีวิตที่ถูกซ่อนอัตโนมัติหากผู้ใช้อ่านไม่ถึงตอนที่ 150',
+          chapter_start: 150,
+          chapter_end: 300,
+          revealed_at_chapter: 150,
+          source_refs: ['src_0150'],
+          verification_status: 'inferred',
+        },
+        {
+          id: 'stg_char_b_01',
+          character_id: 'char_template_b',
+          title: '[ช่วงชีวิตที่ 1: ร่วมทางกับตัวละคร A]',
+          summary: 'ช่วงที่พบกันในบทที่ 15 จนถึงจุดแยกทางในบทที่ 45',
+          chapter_start: 15,
+          chapter_end: 45,
+          revealed_at_chapter: 15,
+          source_refs: ['src_0015'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'stg_char_b_02',
+          character_id: 'char_template_b',
+          title: '[ช่วงชีวิตที่ 2: เส้นทางอิสระและการกลับมาพบกัน]',
+          summary: 'แยกไปปฏิบัติภารกิจก่อนกลับมาบรรจบในยุทธภูมิบทที่ 102',
+          chapter_start: 46,
+          chapter_end: 210,
+          revealed_at_chapter: 102,
+          source_refs: ['src_0102'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'stg_char_c_01',
+          character_id: 'char_template_c',
+          title: '[ช่วงชีวิตที่ 1: ปรากฏตัวในยุทธภูมิ 01]',
+          summary: 'ช่วงบทบาทหลักในฐานะฝ่ายตรงข้ามในชุดข้อมูลจำลอง',
+          chapter_start: 102,
+          chapter_end: 210,
+          revealed_at_chapter: 102,
+          source_refs: ['src_0102'],
+          verification_status: 'inferred',
+        },
+      ],
+      events: [
+        {
+          id: 'evt_0001_01',
+          title: '[เหตุการณ์จำลองบทที่ 1: จุดเริ่มต้น]',
+          summary: 'เหตุการณ์เปิดเรื่องในสถานที่ย่อยโครงสร้าง 01 เป็นต้นเหตุของเหตุการณ์ถัดไป',
+          event_type: 'milestone',
+          narrative_order: 1,
+          chronological_order: 2,
+          location_id: 'loc_site_01',
+          character_ids: ['char_template_a'],
+          caused_by_event_ids: [],
+          chapter_start: 1,
+          chapter_end: 1,
+          revealed_at_chapter: 1,
+          source_refs: ['src_0001'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'evt_0002_01',
+          title: '[เหตุการณ์จำลองบทที่ 2: ความทรงจำย้อนอดีต]',
+          summary: 'เหตุการณ์ที่เล่าในบทที่ 2 แต่เกิดขึ้นก่อนบทที่ 1 ตามลำดับเวลาในเรื่อง',
+          event_type: 'lore',
+          narrative_order: 2,
+          chronological_order: 1,
+          location_id: 'loc_site_01',
+          character_ids: ['char_template_a'],
+          caused_by_event_ids: [],
+          chapter_start: 2,
+          chapter_end: 2,
+          revealed_at_chapter: 2,
+          source_refs: ['src_0001'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'evt_0015_01',
+          title: '[เหตุการณ์จำลองบทที่ 15: การพบกันครั้งแรก]',
+          summary: 'ตัวละครโครงสร้าง A และ B พบกันครั้งแรก เกิดจากผลต่อเนื่องของบทที่ 1',
+          event_type: 'meeting',
+          narrative_order: 3,
+          chronological_order: 3,
+          location_id: 'loc_site_01',
+          character_ids: ['char_template_a', 'char_template_b'],
+          caused_by_event_ids: ['evt_0001_01'],
+          chapter_start: 15,
+          chapter_end: 15,
+          revealed_at_chapter: 15,
+          source_refs: ['src_0015'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'evt_0045_01',
+          title: '[เหตุการณ์จำลองบทที่ 45: จุดแยกทาง]',
+          summary: 'ตัวละคร A และ B แยกเส้นทางกันชั่วคราว มุ่งหน้าสู่พื้นที่ใหม่',
+          event_type: 'departure',
+          narrative_order: 4,
+          chronological_order: 4,
+          location_id: 'loc_area_01',
+          character_ids: ['char_template_a', 'char_template_b'],
+          caused_by_event_ids: ['evt_0015_01'],
+          chapter_start: 45,
+          chapter_end: 45,
+          revealed_at_chapter: 45,
+          source_refs: ['src_0015'],
+          verification_status: 'inferred',
+        },
+        {
+          id: 'evt_0102_01',
+          title: '[เหตุการณ์จำลองบทที่ 102: การปะทะยุทธภูมิ 01]',
+          summary: 'ตัวละคร A, B และ C มาบรรจบกันที่สถานที่ย่อยโครงสร้าง 02',
+          event_type: 'battle',
+          narrative_order: 5,
+          chronological_order: 5,
+          location_id: 'loc_site_02',
+          character_ids: ['char_template_a', 'char_template_b', 'char_template_c'],
+          caused_by_event_ids: ['evt_0045_01'],
+          chapter_start: 102,
+          chapter_end: 103,
+          revealed_at_chapter: 102,
+          source_refs: ['src_0102'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'evt_0150_01',
+          title: '[เหตุการณ์จำลองบทที่ 150: การเปิดเผยความลับ]',
+          summary: 'เหตุการณ์สำคัญที่เปิดเผยตัวตนลับของตัวละคร A (ซ่อนเมื่อ Spoiler Shield < 150)',
+          event_type: 'revelation',
+          narrative_order: 6,
+          chronological_order: 6,
+          location_id: 'loc_nation_02',
+          character_ids: ['char_template_a', 'char_template_c'],
+          caused_by_event_ids: ['evt_0102_01'],
+          chapter_start: 150,
+          chapter_end: 151,
+          revealed_at_chapter: 150,
+          source_refs: ['src_0150'],
+          verification_status: 'unverified',
+        },
+        {
+          id: 'evt_0210_01',
+          title: '[เหตุการณ์จำลองบทที่ 210: ข้ามเขตแดนสู่ทวีปใหม่]',
+          summary: 'เหตุการณ์ปลายช่วงแรก เตรียมเชื่อมต่อสู่ข้อมูลชุดตอนที่ 301–600',
+          event_type: 'milestone',
+          narrative_order: 7,
+          chronological_order: 7,
+          location_id: 'loc_continent_02',
+          character_ids: ['char_template_a', 'char_template_b'],
+          caused_by_event_ids: ['evt_0150_01'],
+          chapter_start: 210,
+          chapter_end: 210,
+          revealed_at_chapter: 210,
+          source_refs: ['src_0150'],
+          verification_status: 'verified',
+        },
+      ],
+      journeys: [
+        {
+          id: 'jrn_0045_01',
+          title: '[เส้นทางจำลอง 01: เคลื่อนย้ายภายในภูมิภาค]',
+          summary: 'เส้นทางเชิงแผนผังจากสถานที่ย่อย 01 ไปยังสถานที่ย่อย 02',
+          character_ids: ['char_template_a'],
+          from_location_id: 'loc_site_01',
+          to_location_id: 'loc_site_02',
+          chapter_start: 45,
+          chapter_end: 102,
+          revealed_at_chapter: 45,
+          source_refs: ['src_0015'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'jrn_0150_01',
+          title: '[เส้นทางจำลอง 02: เดินทางข้ามแคว้น]',
+          summary: 'เส้นทางเชิงแผนผังจากแคว้นโครงสร้าง 01 สู่แคว้นโครงสร้าง 02',
+          character_ids: ['char_template_a', 'char_template_b'],
+          from_location_id: 'loc_nation_01',
+          to_location_id: 'loc_nation_02',
+          chapter_start: 150,
+          chapter_end: 180,
+          revealed_at_chapter: 150,
+          source_refs: ['src_0150'],
+          verification_status: 'inferred',
+        },
+      ],
+      encounters: [
+        {
+          id: 'enc_0102_01',
+          title: '[ยุทธภูมิจำลอง 01: การเผชิญหน้าที่มีข้อมูลเชิงแผนผัง]',
+          summary: 'ตัวอย่างยุทธภูมิที่ต้นฉบับระบุตำแหน่งอ้างอิงเพียงพอสำหรับแสดงบนแผนที่เชิงแผนผัง',
+          location_id: 'loc_site_02',
+          has_spatial_data: true,
+          pre_context: 'ตัวละคร A และ B เดินทางมาบรรจบกันหลังแยกทางในบทที่ 45 ขณะที่ฝ่ายตัวละคร C เฝ้ารออยู่ก่อนแล้ว',
+          factions_and_characters: [
+            { faction: '[ฝ่ายโครงสร้าง 01]', members: ['[ตัวละครโครงสร้าง A]', '[ตัวละครโครงสร้าง B]'] },
+            { faction: '[ฝ่ายโครงสร้าง 02]', members: ['[ตัวละครโครงสร้าง C]'] },
+          ],
+          source_location_note: 'ต้นฉบับระบุเพียงว่าเป็นบริเวณ [สถานที่ย่อยโครงสร้าง 02] ใกล้แนวเขตภูมิภาค (ไม่มีพิกัดหรือระยะทางที่แน่นอน)',
+          key_sequence: [
+            '1. ฝ่ายโครงสร้าง 02 เปิดฉากปิดล้อมพื้นที่ทางเข้า',
+            '2. ตัวละคร A ประเมินสถานการณ์และวางแนวตั้งรับ',
+            '3. ตัวละคร B เข้าเสริมจากอีกทิศทางหนึ่งตามข้อมูลที่ระบุในบท',
+          ],
+          turning_point: 'การประสานงานระหว่างตัวละคร A และ B ทำให้ฝ่ายตรงข้ามต้องเปลี่ยนแผนการปะทะ',
+          outcome: 'การเผชิญหน้ายุติลงโดยทั้งสองฝ่ายถอนกำลัง และเปิดเงื่อนไขสู่เหตุการณ์ในบทที่ 150',
+          chapter_start: 102,
+          chapter_end: 103,
+          revealed_at_chapter: 102,
+          source_refs: ['src_0102'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'enc_0150_01',
+          title: '[ยุทธภูมิจำลอง 02: ข้อมูลพิกัดไม่เพียงพอ (สลับเป็นแผนภาพอัตโนมัติ)]',
+          summary: 'ตัวอย่างยุทธภูมิที่ต้นฉบับไม่ได้ระบุผังพื้นที่ชัดเจน ระบบจึงสลับแสดงเป็นแผนภาพลำดับเหตุการณ์อัตโนมัติ',
+          location_id: 'loc_area_01',
+          has_spatial_data: false,
+          pre_context: 'เกิดความตึงเครียดต่อเนื่องจากผลของยุทธภูมิ 01 โดยการปะทะเกิดขึ้นในพื้นที่ปิดที่ไม่ระบุทิศทาง',
+          factions_and_characters: [
+            { faction: '[ฝ่ายโครงสร้าง 01]', members: ['[ตัวละครโครงสร้าง A]'] },
+            { faction: '[ฝ่ายโครงสร้าง 02]', members: ['[ตัวละครโครงสร้าง C]'] },
+          ],
+          source_location_note: 'ต้นฉบับไม่ระบุตำแหน่งเชิงพื้นที่หรือทิศทางที่ชัดเจนพอจะวาดแผนผังได้',
+          key_sequence: [
+            'ขั้นที่ 1: การเจรจาเชิงวาทศิลป์ก่อนเริ่มการปะทะ',
+            'ขั้นที่ 2: การเปิดเผยข้อมูลลับที่เปลี่ยนสมดุลของทั้งสองฝ่าย',
+            'ขั้นที่ 3: การปะทะระยะสั้นเพื่อทดสอบเจตนา',
+            'ขั้นที่ 4: การยุติความขัดแย้งชั่วคราว',
+          ],
+          turning_point: 'ตัวละคร A เปิดเผยตัวตนลับ ทำให้ฝ่ายโครงสร้าง 02 ตัดสินใจชะลอการโจมตี',
+          outcome: 'เกิดข้อตกลงชั่วคราวและเปิดเส้นทางสู่เหตุการณ์บทที่ 210',
+          chapter_start: 150,
+          chapter_end: 151,
+          revealed_at_chapter: 150,
+          source_refs: ['src_0150'],
+          verification_status: 'inferred',
+        },
+      ],
+      relationships: [
+        {
+          id: 'rel_a_b_01',
+          title: '[ความสัมพันธ์: พันธมิตรร่วมเดินทาง]',
+          summary: 'ความสัมพันธ์ระหว่างตัวละครโครงสร้าง A และ B',
+          from_character_id: 'char_template_a',
+          to_character_id: 'char_template_b',
+          relation_type: 'พันธมิตร',
+          chapter_start: 15,
+          chapter_end: 300,
+          revealed_at_chapter: 15,
+          source_refs: ['src_0015'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'rel_a_c_01',
+          title: '[ความสัมพันธ์: คู่ขัดแย้งเชิงอุดมการณ์]',
+          summary: 'ความสัมพันธ์ระหว่างตัวละครโครงสร้าง A และ C ที่เปิดเผยในบทที่ 102',
+          from_character_id: 'char_template_a',
+          to_character_id: 'char_template_c',
+          relation_type: 'คู่ขัดแย้ง',
+          chapter_start: 102,
+          chapter_end: 300,
+          revealed_at_chapter: 102,
+          source_refs: ['src_0102'],
+          verification_status: 'inferred',
+        },
+      ],
+      quotes: [
+        {
+          id: 'qte_0001_01',
+          title: '[คำสอนโครงสร้างบทที่ 1: ก้าวแรกที่มั่นคง]',
+          quote_text: '[ข้อความคำสอนจำลองสำหรับทดสอบการแสดงผลคลังคำคมและการเชื่อมโยงเหตุการณ์ในบทที่ 1]',
+          category: 'teaching',
+          themes: ['การใช้ชีวิต', 'หลักคิดวิญญูชน'],
+          speaker_id: 'char_template_a',
+          speaker_label: '[ตัวละครโครงสร้าง A]',
+          listener_ids: [],
+          location_id: 'loc_site_01',
+          related_event_id: 'evt_0001_01',
+          context: 'บริบทจำลองในบทที่ 1 เพื่อทดสอบการเชื่อมโยงกับเหตุการณ์และสถานที่',
+          core_meaning: 'แก่นความหมายจำลองสำหรับทดสอบการแสดงผลในแท็บคลังคำคมและปรัชญา',
+          impact_on_story: 'เชื่อมต่อเข้ากับเหตุการณ์เริ่มต้นของตัวละครโครงสร้าง A',
+          chapter_start: 1,
+          chapter_end: 1,
+          revealed_at_chapter: 1,
+          source_refs: ['CH-0001'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'qte_0102_01',
+          title: '[ปณิธานโครงสร้างบทที่ 102: จุดยืนกลางยุทธภูมิ]',
+          quote_text: '[ข้อความปณิธานจำลองระหว่างการเผชิญหน้ายุทธภูมิ 01 ระหว่างตัวละคร A และ B]',
+          category: 'vow',
+          themes: ['วิถีกระบี่', 'ใจคนและยุทธภพ'],
+          speaker_id: 'char_template_b',
+          speaker_label: '[ตัวละครโครงสร้าง B]',
+          listener_ids: ['char_template_a', 'char_template_c'],
+          location_id: 'loc_site_02',
+          related_event_id: 'evt_0102_01',
+          context: 'บริบทจำลองกลางยุทธภูมิ 01 เมื่อตัวละครทั้งสามมาบรรจบกัน',
+          core_meaning: 'ทดสอบการแสดงผลผู้ฟังหลายคนและการเชื่อมโยงไปยังสถานที่และเหตุการณ์ยุทธภูมิ',
+          impact_on_story: 'สร้างจุดเปลี่ยนในยุทธภูมิจำลอง 01',
+          chapter_start: 102,
+          chapter_end: 102,
+          revealed_at_chapter: 102,
+          source_refs: ['CH-0102'],
+          verification_status: 'verified',
+        },
+        {
+          id: 'qte_0150_01',
+          title: '[บทสนทนาลับบทที่ 150 (ทดสอบ Spoiler Shield)]',
+          quote_text: '[คำคมจำลองที่จะถูกซ่อนอัตโนมัติหากระดับ Spoiler Shield ต่ำกว่าตอนที่ 150]',
+          category: 'dialogue',
+          themes: ['ชะตาและวาสนา'],
+          speaker_id: 'char_template_c',
+          speaker_label: '[ตัวละครโครงสร้าง C]',
+          listener_ids: ['char_template_a'],
+          location_id: 'loc_nation_02',
+          related_event_id: 'evt_0150_01',
+          context: 'บริบทจำลองช่วงเปิดเผยความลับบทที่ 150',
+          core_meaning: 'ยืนยันการทำงานของระบบป้องกันสปอยล์ในตาราง quotes',
+          impact_on_story: 'เปิดเผยเมื่อผู้ใช้อ่านถึงตอนที่ 150 ขึ้นไป',
+          chapter_start: 150,
+          chapter_end: 150,
+          revealed_at_chapter: 150,
+          source_refs: ['CH-0150'],
+          verification_status: 'inferred',
+        },
+      ],
+    };
+
+    const EMPTY_DATASET = {
+      meta: {
+        project: 'กระบี่จงมา Interactive Story Atlas',
+        schema_version: '1.1.0',
+        chapter_range: [1, 1],
+        chunks_loaded: [],
+      },
+      sources: [],
+      chapters: [],
+      locations: [],
+      characters: [],
+      character_stages: [],
+      events: [],
+      journeys: [],
+      encounters: [],
+      relationships: [],
+      quotes: [],
+    };
+
+    // ============================================================================
+    // 2. HELPER FUNCTIONS: SPOILER SHIELD, MERGING CHUNKS, BADGES
+    // ============================================================================
+
+    function isRevealed(item, spoilerChapter) {
+      if (!item) return false;
+      if (item.revealed_at_chapter === null || item.revealed_at_chapter === undefined) {
+        return false;
+      }
+      return Number(item.revealed_at_chapter) <= Number(spoilerChapter);
+    }
+
+    function mergeDatasets(datasets) {
+      const valid = datasets.filter(Boolean);
+      if (valid.length === 0) return EMPTY_DATASET;
+
+      const tables = [
+        'sources',
+        'chapters',
+        'locations',
+        'characters',
+        'character_stages',
+        'events',
+        'journeys',
+        'encounters',
+        'relationships',
+        'quotes',
+      ];
+
+      const merged = {
+        meta: {
+          project: 'กระบี่จงมา Interactive Story Atlas',
+          schema_version: '1.1.0',
+          chapter_range: [Infinity, -Infinity],
+          chunks_loaded: [],
+        },
+      };
+
+      tables.forEach((t) => {
+        const map = new Map();
+        valid.forEach((ds) => {
+          const arr = Array.isArray(ds[t]) ? ds[t] : [];
+          arr.forEach((item) => {
+            if (item && item.id) map.set(item.id, item);
+          });
+        });
+        merged[t] = Array.from(map.values());
+      });
+
+      valid.forEach((ds) => {
+        const range = ds.meta?.chapter_range;
+        if (Array.isArray(range) && range.length === 2) {
+          merged.meta.chapter_range[0] = Math.min(merged.meta.chapter_range[0], Number(range[0]) || 1);
+          merged.meta.chapter_range[1] = Math.max(merged.meta.chapter_range[1], Number(range[1]) || 1);
+        }
+        if (Array.isArray(ds.meta?.chunks_loaded)) {
+          merged.meta.chunks_loaded.push(...ds.meta.chunks_loaded);
+        }
+        if (Array.isArray(ds.meta?.quote_chunks_loaded)) {
+          merged.meta.chunks_loaded.push(...ds.meta.quote_chunks_loaded);
+        }
+      });
+
+      if (!isFinite(merged.meta.chapter_range[0]) || !isFinite(merged.meta.chapter_range[1])) {
+        merged.meta.chapter_range = [1, 1];
+      }
+      merged.meta.chunks_loaded = Array.from(new Set(merged.meta.chunks_loaded));
+      return merged;
+    }
+
+    const VERIFICATION_META = {
+      verified: {
+        label: 'ยืนยันจากต้นฉบับ',
+        short: 'ยืนยันแล้ว',
+        icon: CheckCircle2,
+        lightClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        darkClass: 'bg-emerald-950/60 text-emerald-300 border-emerald-800/70',
+      },
+      inferred: {
+        label: 'อนุมานจากบริบท',
+        short: 'อนุมาน',
+        icon: HelpCircle,
+        lightClass: 'bg-amber-50 text-amber-800 border-amber-200',
+        darkClass: 'bg-amber-950/60 text-amber-300 border-amber-800/70',
+      },
+      unverified: {
+        label: 'รอตรวจสอบเพิ่มเติม',
+        short: 'รอตรวจสอบ',
+        icon: AlertCircle,
+        lightClass: 'bg-rose-50 text-rose-800 border-rose-200',
+        darkClass: 'bg-rose-950/60 text-rose-300 border-rose-800/70',
+      },
+    };
+
+    const EVENT_TYPE_META = {
+      milestone: { label: 'จุดเปลี่ยนสำคัญ', icon: Sparkles },
+      lore: { label: 'ภูมิหลัง/ย้อนความ', icon: BookOpen },
+      meeting: { label: 'การพบพาน', icon: Users },
+      departure: { label: 'การแยกทาง/ออกเดินทาง', icon: Route },
+      battle: { label: 'การปะทะ/ยุทธภูมิ', icon: Swords },
+      revelation: { label: 'การเปิดเผยความลับ', icon: Eye },
+    };
+
+    const QUOTE_CATEGORY_META = {
+      teaching: {
+        label: 'คำสอน / ชี้แนะ',
+        lightClass: 'bg-amber-50 text-amber-900 border-amber-200',
+        darkClass: 'bg-amber-950/60 text-amber-300 border-amber-800/70',
+      },
+      aphorism: {
+        label: 'คติพจน์ / สัจธรรม',
+        lightClass: 'bg-teal-50 text-teal-900 border-teal-200',
+        darkClass: 'bg-teal-950/60 text-teal-300 border-teal-800/70',
+      },
+      dialogue: {
+        label: 'บทสนทนาคมคาย',
+        lightClass: 'bg-sky-50 text-sky-900 border-sky-200',
+        darkClass: 'bg-sky-950/60 text-sky-300 border-sky-800/70',
+      },
+      vow: {
+        label: 'ปณิธาน / คำสัตย์',
+        lightClass: 'bg-rose-50 text-rose-900 border-rose-200',
+        darkClass: 'bg-rose-950/60 text-rose-300 border-rose-800/70',
+      },
+      metaphor: {
+        label: 'คำเปรียบเปรย',
+        lightClass: 'bg-purple-50 text-purple-900 border-purple-200',
+        darkClass: 'bg-purple-950/60 text-purple-300 border-purple-800/70',
+      },
+      inscription: {
+        label: 'คำจารึก / สุภาษิต / ตำรา',
+        lightClass: 'bg-stone-100 text-stone-800 border-stone-300',
+        darkClass: 'bg-stone-800/70 text-stone-200 border-stone-700',
+      },
+    };
+
+    const REGION_LEVEL_LABEL = {
+      world: 'ระดับพิภพ',
+      continent: 'ระดับทวีป',
+      nation: 'ระดับแคว้น',
+      area: 'ระดับภูมิภาค',
+      site: 'ระดับสถานที่ย่อย',
+    };
+
+    function VerificationBadge({ status, dark, compact = false }) {
+      const info = VERIFICATION_META[status] || VERIFICATION_META.unverified;
+      const Icon = info.icon;
+      return (
+        <span
+          className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full border ${
+            dark ? info.darkClass : info.lightClass
+          }`}
+        >
+          <Icon className="w-3.5 h-3.5 shrink-0" />
+          <span>{compact ? info.short : info.label}</span>
+        </span>
+      );
+    }
+
+    function QuoteCategoryBadge({ category, dark }) {
+      const info = QUOTE_CATEGORY_META[category] || {
+        label: category || 'อื่นๆ',
+        lightClass: 'bg-stone-100 text-stone-800 border-stone-300',
+        darkClass: 'bg-stone-800 text-stone-200 border-stone-700',
+      };
+      return (
+        <span
+          className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-full border ${
+            dark ? info.darkClass : info.lightClass
+          }`}
+        >
+          {info.label}
+        </span>
+      );
+    }
+
+    // ============================================================================
+    // 3. MAIN APPLICATION COMPONENT
+    // ============================================================================
+
+    function App() {
+      const [darkMode, setDarkMode] = useState(false);
+      const [activeView, setActiveView] = useState('dashboard');
+      const [uiState, setUiState] = useState('ready');
+
+      const [dataset, setDataset] = useState(TEMPLATE_DATASET);
+      const [toast, setToast] = useState(null);
+      const fileInputRef = useRef(null);
+
+      const activeDataset = uiState === 'empty' ? EMPTY_DATASET : dataset;
+      const [minChapter, maxChapter] = useMemo(() => {
+        const r = activeDataset.meta?.chapter_range;
+        if (Array.isArray(r) && r.length === 2) {
+          return [Math.max(1, Number(r[0]) || 1), Math.max(1, Number(r[1]) || 1)];
+        }
+        return [1, 1];
+      }, [activeDataset]);
+
+      const [spoilerChapter, setSpoilerChapter] = useState(120);
+
+      useEffect(() => {
+        setSpoilerChapter((prev) => Math.min(Math.max(prev, minChapter), maxChapter));
+      }, [minChapter, maxChapter]);
+
+      const [scopeStart, setScopeStart] = useState(1);
+      const [scopeEnd, setScopeEnd] = useState(300);
+      const [searchQuery, setSearchQuery] = useState('');
+
+      useEffect(() => {
+        setScopeStart(minChapter);
+        setScopeEnd(maxChapter);
+      }, [minChapter, maxChapter]);
+
+      const [selectedEventId, setSelectedEventId] = useState(null);
+      const [focusedCharId, setFocusedCharId] = useState(null);
+      const [focusedMapLocationId, setFocusedMapLocationId] = useState('loc_world_root');
+      const [selectedEncounterId, setSelectedEncounterId] = useState(null);
+      const [quoteJumpFilter, setQuoteJumpFilter] = useState(null);
+
+      useEffect(() => {
+        const onKeyDown = (e) => {
+          if (e.key === 'Escape') {
+            setSelectedEventId(null);
+            setSelectedEncounterId(null);
+          }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+      }, []);
+
+      const showToast = (message, type = 'info') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 4000);
+      };
+
+      const visibleData = useMemo(() => {
+        const filterList = (list) => (list || []).filter((item) => isRevealed(item, spoilerChapter));
+
+        const events = filterList(activeDataset.events);
+        const locations = filterList(activeDataset.locations);
+        const chapters = filterList(activeDataset.chapters);
+        const journeys = filterList(activeDataset.journeys);
+        const encounters = filterList(activeDataset.encounters);
+        const relationships = filterList(activeDataset.relationships);
+        const character_stages = filterList(activeDataset.character_stages);
+        const sources = filterList(activeDataset.sources);
+        const quotes = filterList(activeDataset.quotes);
+
+        const characters = filterList(activeDataset.characters).map((ch) => ({
+          ...ch,
+          secret_aliases: (ch.secret_aliases || []).filter((sa) => isRevealed(sa, spoilerChapter)),
+        }));
+
+        const totalRaw =
+          (activeDataset.events?.length || 0) +
+          (activeDataset.characters?.length || 0) +
+          (activeDataset.locations?.length || 0) +
+          (activeDataset.encounters?.length || 0) +
+          (activeDataset.relationships?.length || 0) +
+          (activeDataset.character_stages?.length || 0) +
+          (activeDataset.quotes?.length || 0);
+
+        const totalVisible =
+          events.length +
+          characters.length +
+          locations.length +
+          encounters.length +
+          relationships.length +
+          character_stages.length +
+          quotes.length;
+
+        return {
+          events,
+          locations,
+          chapters,
+          journeys,
+          encounters,
+          relationships,
+          character_stages,
+          characters,
+          sources,
+          quotes,
+          hiddenCount: Math.max(0, totalRaw - totalVisible),
+        };
+      }, [activeDataset, spoilerChapter]);
+
+      const handleImportFiles = async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) return;
+
+        try {
+          const parsedChunks = [];
+          for (const file of files) {
+            const text = await file.text();
+            const json = JSON.parse(text);
+            if (!json || typeof json !== 'object' || !json.meta) {
+              throw new Error(`ไฟล์ "${file.name}" ไม่มีโครงสร้าง meta ที่ถูกต้อง`);
+            }
+            if (!json.meta.chunks_loaded) {
+              json.meta.chunks_loaded = [file.name];
+            }
+            parsedChunks.push(json);
+          }
+
+          const merged = mergeDatasets(parsedChunks);
+          setDataset(merged);
+          setUiState('ready');
+          setSpoilerChapter(merged.meta.chapter_range[1]);
+          const qCount = merged.quotes?.length || 0;
+          showToast(
+            `นำเข้าสำเร็จ ${files.length} ไฟล์ (ตอนที่ ${merged.meta.chapter_range[0]}–${merged.meta.chapter_range[1]} • คำคม ${qCount} รายการ)`,
+            'success'
+          );
+        } catch (err) {
+          showToast(`ไม่สามารถนำเข้าไฟล์ JSON ได้: ${err.message}`, 'error');
+        } finally {
+          if (fileInputRef.current) fileInputRef.current.value = '';
+        }
+      };
+
+      const handleDownloadRegistry = () => {
+        const registry = {
+          schema_version: '1.1.0',
+          description: 'ทะเบียน ID กลาง (entity_registry.json) สำหรับคุมความสอดคล้องของ ID ตลอดการเก็บข้อมูลตอนที่ 1-900+',
+          id_conventions: {
+            events: 'evt_{4-digit-chapter}_{2-digit-seq} เช่น evt_0001_01',
+            encounters: 'enc_{4-digit-chapter}_{2-digit-seq} เช่น enc_0102_01',
+            quotes: 'qte_{4-digit-chapter}_{2-digit-seq} เช่น qte_0001_01',
+            characters: 'char_{semantic_slug} เช่น char_template_a',
+            locations: 'loc_{semantic_slug} เช่น loc_world_root, loc_continent_01',
+          },
+          characters: activeDataset.characters.map((c) => ({ id: c.id, name: c.name })),
+          locations: activeDataset.locations.map((l) => ({
+            id: l.id,
+            name: l.name,
+            region_level: l.region_level,
+            parent_location_id: l.parent_location_id,
+          })),
+        };
+        const blob = new Blob([JSON.stringify(registry, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'entity_registry.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('ดาวน์โหลดไฟล์ entity_registry.json เรียบร้อยแล้ว', 'success');
+      };
+
+      const jumpToMapLocation = (locationId) => {
+        setSelectedEventId(null);
+        const loc = visibleData.locations.find((l) => l.id === locationId);
+        if (loc) {
+          setFocusedMapLocationId(loc.parent_location_id || loc.id);
+        }
+        setActiveView('map');
+      };
+
+      const jumpToCharacter = (charId) => {
+        setSelectedEventId(null);
+        setFocusedCharId(charId);
+        setActiveView('characters');
+      };
+
+      const jumpToQuotes = (filterPayload) => {
+        setSelectedEventId(null);
+        setQuoteJumpFilter({ ...filterPayload, _ts: Date.now() });
+        setActiveView('quotes');
+      };
+
+      const theme = {
+        bg: darkMode ? 'bg-[#0F1115] text-[#EDE9E0]' : 'bg-[#F8F5EE] text-[#1C1917]',
+        card: darkMode
+          ? 'bg-[#171A21] border-[#2A2F3A] text-[#EDE9E0]'
+          : 'bg-[#FFFDF9] border-[#E4DDD0] text-[#1C1917]',
+        cardMuted: darkMode ? 'bg-[#12151B] border-[#252A34]' : 'bg-[#F2ECE1] border-[#E4DDD0]',
+        accentText: darkMode ? 'text-[#D4AF37]' : 'text-[#B91C1C]',
+        accentBg: darkMode ? 'bg-[#D4AF37] text-[#0F1115]' : 'bg-[#B91C1C] text-white',
+        jadeText: darkMode ? 'text-[#2DD4BF]' : 'text-[#0F766E]',
+        mutedText: darkMode ? 'text-[#9CA3AF]' : 'text-[#57534E]',
+        input: darkMode
+          ? 'bg-[#11141A] border-[#2E3440] text-[#EDE9E0] focus:border-[#D4AF37]'
+          : 'bg-white border-[#D6CEC0] text-[#1C1917] focus:border-[#B91C1C]',
+      };
+
+      return (
+        <div className={`min-h-screen transition-colors duration-200 ${theme.bg} font-sans`}>
+          <header
+            className={`sticky top-0 z-30 border-b backdrop-blur-md ${
+              darkMode ? 'bg-[#0F1115]/95 border-[#2A2F3A]' : 'bg-[#F8F5EE]/95 border-[#E4DDD0]'
+            }`}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`w-10 h-10 rounded-lg flex items-center justify-center border ${
+                      darkMode
+                        ? 'bg-[#1C1F26] border-[#D4AF37]/40 text-[#D4AF37]'
+                        : 'bg-[#B91C1C] border-[#991B1B] text-[#FFFDF9]'
+                    }`}
+                  >
+                    <Compass className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h1 className="text-base sm:text-lg font-bold tracking-tight leading-tight">
+                      กระบี่จงมา <span className={theme.accentText}>Interactive Story Atlas</span>
+                    </h1>
+                    <p className={`text-xs ${theme.mutedText}`}>
+                      ช่วงข้อมูลที่โหลด: ตอนที่ {minChapter}–{maxChapter} •{' '}
+                      {activeDataset.meta?.chunks_loaded?.length || 0} ไฟล์ข้อมูล •{' '}
+                      คำคม {visibleData.quotes.length} รายการ
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".json"
+                    multiple
+                    onChange={handleImportFiles}
+                    className="hidden"
+                    aria-label="นำเข้าไฟล์ JSON"
+                  />
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition ${theme.card} hover:opacity-85`}
+                    title="รองรับการนำเข้า master_atlas_001_300.json หรือหลายไฟล์ JSON เพื่อรวมช่วงตอนอัตโนมัติ"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>นำเข้า JSON</span>
+                  </button>
+
+                  <button
+                    onClick={handleDownloadRegistry}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition ${theme.card} hover:opacity-85`}
+                    title="ดาวน์โหลด entity_registry.json สำหรับคุมชื่อ ID"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">ทะเบียน ID</span>
+                  </button>
+
+                  <select
+                    value={uiState}
+                    onChange={(e) => setUiState(e.target.value)}
+                    aria-label="สลับสถานะหน้าจอเพื่อทดสอบ"
+                    className={`text-xs px-2.5 py-1.5 rounded-lg border outline-none ${theme.input}`}
+                  >
+                    <option value="ready">โหมด: ข้อมูลพร้อมใช้งาน</option>
+                    <option value="empty">ทดสอบ: หน้าจอว่าง (Empty)</option>
+                    <option value="loading">ทดสอบ: กำลังโหลด (Loading)</option>
+                    <option value="error">ทดสอบ: ข้อผิดพลาด (Error)</option>
+                  </select>
+
+                  <button
+                    onClick={() => setDarkMode((d) => !d)}
+                    className={`p-2 rounded-lg border transition ${theme.card}`}
+                    aria-label={darkMode ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด'}
+                  >
+                    {darkMode ? <Sun className="w-4 h-4 text-[#D4AF37]" /> : <Moon className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-3 pt-3 border-t border-dashed border-current/15 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <nav className="flex flex-wrap gap-1.5" aria-label="มุมมองหลัก">
+                  {[
+                    { id: 'dashboard', label: 'ภาพรวม', icon: BookOpen },
+                    { id: 'timeline', label: 'เส้นเวลา (Timeline)', icon: GitCommit },
+                    { id: 'characters', label: 'เส้นทางตัวละคร', icon: Users },
+                    { id: 'map', label: 'แผนที่และยุทธภูมิ', icon: MapIcon },
+                    { id: 'quotes', label: 'คลังคำคมและปรัชญา', icon: QuoteIcon, count: visibleData.quotes.length },
+                  ].map((tab) => {
+                    const Icon = tab.icon;
+                    const active = activeView === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={() => setActiveView(tab.id)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+                          active
+                            ? theme.accentBg
+                            : `${theme.card} hover:opacity-85`
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                        <span>{tab.label}</span>
+                        {typeof tab.count === 'number' && (
+                          <span
+                            className={`text-[11px] px-1.5 py-0.2 rounded-full font-mono ${
+                              active
+                                ? darkMode
+                                  ? 'bg-black/25 text-[#0F1115]'
+                                  : 'bg-white/25 text-white'
+                                : darkMode
+                                  ? 'bg-[#262B36] text-[#D4AF37]'
+                                  : 'bg-[#F2ECE1] text-[#B91C1C]'
+                            }`}
+                          >
+                            {tab.count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+
+                <div
+                  className={`flex flex-wrap items-center gap-3 px-3 py-2 rounded-xl border ${
+                    darkMode
+                      ? 'bg-[#171B22] border-[#D4AF37]/40'
+                      : 'bg-[#FFF9EB] border-[#D97706]/35'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-semibold">
+                    <Shield className={`w-4 h-4 ${darkMode ? 'text-[#D4AF37]' : 'text-[#B45309]'}`} />
+                    <span>อ่านถึงตอนที่:</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={minChapter}
+                    max={maxChapter}
+                    value={spoilerChapter}
+                    onChange={(e) => setSpoilerChapter(Number(e.target.value))}
+                    className="w-28 sm:w-36 accent-amber-600 cursor-pointer"
+                    aria-label="เลือกระดับตอนสำหรับป้องกันสปอยล์"
+                  />
+                  <input
+                    type="number"
+                    min={minChapter}
+                    max={maxChapter}
+                    value={spoilerChapter}
+                    onChange={(e) => {
+                      const val = Math.min(Math.max(Number(e.target.value) || minChapter, minChapter), maxChapter);
+                      setSpoilerChapter(val);
+                    }}
+                    className={`w-16 px-2 py-0.5 text-xs font-bold text-center rounded border outline-none ${theme.input}`}
+                  />
+                  <span
+                    className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${
+                      darkMode ? 'bg-[#262B36] text-[#D4AF37]' : 'bg-amber-100 text-amber-900'
+                    }`}
+                    title="จำนวนรายการที่ถูกซ่อนโดยระบบป้องกันสปอยล์ (รวมรายการที่ยังไม่ทราบตอนเปิดเผย)"
+                  >
+                    <EyeOff className="w-3 h-3" />
+                    <span>ซ่อนอยู่ {visibleData.hiddenCount} รายการ</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {toast && (
+            <div className="fixed bottom-4 right-4 z-50 max-w-md">
+              <div
+                className={`flex items-center gap-2 px-4 py-3 rounded-xl border shadow-lg text-sm font-medium ${
+                  toast.type === 'error'
+                    ? 'bg-rose-900 text-white border-rose-700'
+                    : 'bg-emerald-900 text-white border-emerald-700'
+                }`}
+              >
+                {toast.type === 'error' ? <AlertTriangle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+                <span>{toast.message}</span>
+              </div>
+            </div>
+          )}
+
+          <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+            {uiState === 'loading' && (
+              <div className={`rounded-2xl border p-12 text-center ${theme.card}`}>
+                <RefreshCw className={`w-10 h-10 mx-auto mb-3 animate-spin ${theme.accentText}`} />
+                <h2 className="text-lg font-bold">กำลังโหลดและประมวลผลไฟล์ข้อมูล...</h2>
+                <p className={`text-sm mt-1 ${theme.mutedText}`}>
+                  กำลังตรวจสอบโครงสร้าง Schema 10 ตาราง (รวมคลังคำคมและปรัชญา) และคำนวณช่วงตอนจาก meta.chapter_range
+                </p>
+              </div>
+            )}
+
+            {uiState === 'error' && (
+              <div className={`rounded-2xl border p-12 text-center ${theme.card}`}>
+                <AlertTriangle className="w-10 h-10 mx-auto mb-3 text-rose-500" />
+                <h2 className="text-lg font-bold">เกิดข้อผิดพลาดในการอ่านชุดข้อมูล</h2>
+                <p className={`text-sm mt-1 max-w-md mx-auto ${theme.mutedText}`}>
+                  ไม่สามารถเชื่อมต่อหรือแยกวิเคราะห์ไฟล์ JSON ได้ กรุณาตรวจสอบรูปแบบ Schema หรือนำเข้าไฟล์ใหม่อีกครั้ง
+                </p>
+                <button
+                  onClick={() => setUiState('ready')}
+                  className={`mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium ${theme.accentBg}`}
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  <span>กลับสู่ข้อมูลโครงสร้างจำลอง</span>
+                </button>
+              </div>
+            )}
+
+            {uiState === 'empty' && (
+              <div className={`rounded-2xl border p-12 text-center ${theme.card}`}>
+                <Database className={`w-10 h-10 mx-auto mb-3 ${theme.mutedText}`} />
+                <h2 className="text-lg font-bold">ยังไม่มีข้อมูลในระบบ (Empty State)</h2>
+                <p className={`text-sm mt-1 max-w-md mx-auto ${theme.mutedText}`}>
+                  นำเข้าไฟล์ JSON ตามโครงสร้าง Schema (เช่น master_atlas_001_300.json) หรือสลับกลับไปใช้ชุดข้อมูลโครงสร้างจำลองเพื่อทดสอบฟีเจอร์
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-3">
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium ${theme.accentBg}`}
+                  >
+                    <Upload className="w-4 h-4" />
+                    <span>นำเข้าไฟล์ JSON</span>
+                  </button>
+                  <button
+                    onClick={() => setUiState('ready')}
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border ${theme.card}`}
+                  >
+                    <span>โหลดข้อมูลโครงสร้างจำลอง</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {uiState === 'ready' && (
+              <>
+                {activeView === 'dashboard' && (
+                  <DashboardView
+                    theme={theme}
+                    darkMode={darkMode}
+                    visibleData={visibleData}
+                    minChapter={minChapter}
+                    maxChapter={maxChapter}
+                    spoilerChapter={spoilerChapter}
+                    scopeStart={scopeStart}
+                    scopeEnd={scopeEnd}
+                    setScopeStart={setScopeStart}
+                    setScopeEnd={setScopeEnd}
+                    searchQuery={searchQuery}
+                    setSearchQuery={setSearchQuery}
+                    setActiveView={setActiveView}
+                    onSelectEvent={(id) => setSelectedEventId(id)}
+                    onSelectCharacter={jumpToCharacter}
+                    onSelectLocation={jumpToMapLocation}
+                    onSelectQuote={(q) => jumpToQuotes({ search: q.title })}
+                  />
+                )}
+
+                {activeView === 'timeline' && (
+                  <TimelineView
+                    theme={theme}
+                    darkMode={darkMode}
+                    visibleData={visibleData}
+                    onSelectEvent={(id) => setSelectedEventId(id)}
+                  />
+                )}
+
+                {activeView === 'characters' && (
+                  <CharacterJourneyView
+                    theme={theme}
+                    darkMode={darkMode}
+                    visibleData={visibleData}
+                    focusedCharId={focusedCharId}
+                    setFocusedCharId={setFocusedCharId}
+                    onSelectEvent={(id) => setSelectedEventId(id)}
+                    onJumpToQuotesBySpeaker={(charId) => jumpToQuotes({ speakerKey: `id:${charId}` })}
+                  />
+                )}
+
+                {activeView === 'map' && (
+                  <StoryMapView
+                    theme={theme}
+                    darkMode={darkMode}
+                    visibleData={visibleData}
+                    focusedMapLocationId={focusedMapLocationId}
+                    setFocusedMapLocationId={setFocusedMapLocationId}
+                    selectedEncounterId={selectedEncounterId}
+                    setSelectedEncounterId={setSelectedEncounterId}
+                    onSelectEvent={(id) => setSelectedEventId(id)}
+                  />
+                )}
+
+                {activeView === 'quotes' && (
+                  <QuotesView
+                    theme={theme}
+                    darkMode={darkMode}
+                    visibleData={visibleData}
+                    quoteJumpFilter={quoteJumpFilter}
+                    onJumpToCharacter={jumpToCharacter}
+                    onJumpToMap={jumpToMapLocation}
+                    onSelectEvent={(id) => setSelectedEventId(id)}
+                    showToast={showToast}
+                  />
+                )}
+              </>
+            )}
+          </main>
+
+          {selectedEventId && (
+            <EventDetailDrawer
+              eventId={selectedEventId}
+              visibleData={visibleData}
+              theme={theme}
+              darkMode={darkMode}
+              onClose={() => setSelectedEventId(null)}
+              onJumpToMap={jumpToMapLocation}
+              onJumpToCharacter={jumpToCharacter}
+              onJumpToQuote={(q) => jumpToQuotes({ search: q.title })}
+            />
+          )}
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // VIEW 1: DASHBOARD ภาพรวม
+    // ============================================================================
+
+    function DashboardView({
+      theme,
+      darkMode,
+      visibleData,
+      minChapter,
+      maxChapter,
+      spoilerChapter,
+      scopeStart,
+      scopeEnd,
+      setScopeStart,
+      setScopeEnd,
+      searchQuery,
+      setSearchQuery,
+      setActiveView,
+      onSelectEvent,
+      onSelectCharacter,
+      onSelectLocation,
+      onSelectQuote,
+    }) {
+      const inScope = (item) =>
+        (item.chapter_start ?? 1) <= scopeEnd && (item.chapter_end ?? item.chapter_start ?? 1) >= scopeStart;
+
+      const scopedEvents = visibleData.events.filter(inScope);
+      const scopedChapters = visibleData.chapters.filter(inScope);
+      const scopedEncounters = visibleData.encounters.filter(inScope);
+      const scopedQuotes = visibleData.quotes.filter(inScope);
+
+      const verificationCounts = useMemo(() => {
+        const all = [
+          ...visibleData.events,
+          ...visibleData.characters,
+          ...visibleData.locations,
+          ...visibleData.encounters,
+          ...visibleData.quotes,
+        ];
+        return {
+          verified: all.filter((x) => x.verification_status === 'verified').length,
+          inferred: all.filter((x) => x.verification_status === 'inferred').length,
+          unverified: all.filter((x) => x.verification_status === 'unverified').length,
+        };
+      }, [visibleData]);
+
+      const searchResults = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return null;
+        return {
+          events: visibleData.events.filter(
+            (e) => e.title.toLowerCase().includes(q) || (e.summary || '').toLowerCase().includes(q)
+          ),
+          characters: visibleData.characters.filter(
+            (c) =>
+              c.name.toLowerCase().includes(q) ||
+              (c.summary || '').toLowerCase().includes(q) ||
+              (c.secret_aliases || []).some((a) => (a.alias || '').toLowerCase().includes(q))
+          ),
+          locations: visibleData.locations.filter(
+            (l) => l.name.toLowerCase().includes(q) || (l.summary || '').toLowerCase().includes(q)
+          ),
+          quotes: visibleData.quotes.filter(
+            (qt) =>
+              (qt.title || '').toLowerCase().includes(q) ||
+              (qt.quote_text || '').toLowerCase().includes(q) ||
+              (qt.speaker_label || '').toLowerCase().includes(q) ||
+              (qt.core_meaning || '').toLowerCase().includes(q)
+          ),
+        };
+      }, [searchQuery, visibleData]);
+
+      return (
+        <div className="space-y-6">
+          <div
+            className={`flex items-start gap-3 p-4 rounded-2xl border ${
+              darkMode ? 'bg-[#171B22] border-[#2A2F3A]' : 'bg-[#FFFDF9] border-[#E4DDD0]'
+            }`}
+          >
+            <Info className={`w-5 h-5 shrink-0 mt-0.5 ${theme.jadeText}`} />
+            <div className="text-sm">
+              <p className="font-semibold">สถาปัตยกรรมฐานข้อมูล 10 ตาราง (Schema v1.1.0)</p>
+              <p className={`mt-0.5 ${theme.mutedText}`}>
+                รองรับไฟล์ <code>master_atlas_001_300.json</code> ที่ผสานตาราง <code>quotes</code> เรียบร้อยแล้ว
+                กดปุ่ม “นำเข้า JSON” ด้านบนเพื่อโหลดข้อมูลจริงและใช้งานแท็บคลังคำคมและปรัชญาได้ทันที
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className={`lg:col-span-7 p-4 rounded-2xl border ${theme.card}`}>
+              <label className="block text-xs font-semibold mb-2">
+                ค้นหาทั่วทั้งระบบ (ตัวละคร / สถานที่ / เหตุการณ์ / คำคม — กรองตาม Spoiler Shield อัตโนมัติ)
+              </label>
+              <div className="relative">
+                <Search className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 ${theme.mutedText}`} />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="พิมพ์คำค้น เช่น เฉินผิงอัน, ฉีจิ้งชุน, วิถีกระบี่, เหตุผล..."
+                  className={`w-full pl-9 pr-8 py-2 text-sm rounded-xl border outline-none ${theme.input}`}
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100"
+                    aria-label="ล้างคำค้นหา"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
+              {searchResults && (
+                <div className={`mt-3 p-3 rounded-xl border space-y-3 ${theme.cardMuted}`}>
+                  <div className="text-xs font-semibold">
+                    ผลการค้นหาที่เปิดเผยแล้ว (ถึงตอนที่ {spoilerChapter}):
+                  </div>
+                  {searchResults.events.length === 0 &&
+                  searchResults.characters.length === 0 &&
+                  searchResults.locations.length === 0 &&
+                  searchResults.quotes.length === 0 ? (
+                    <p className={`text-xs ${theme.mutedText}`}>
+                      ไม่พบข้อมูลที่ตรงกับคำค้นหา (หรืออาจถูกซ่อนโดยระบบป้องกันสปอยล์)
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+                      <div>
+                        <div className="font-semibold mb-1">เหตุการณ์ ({searchResults.events.length})</div>
+                        {searchResults.events.slice(0, 6).map((e) => (
+                          <button
+                            key={e.id}
+                            onClick={() => onSelectEvent(e.id)}
+                            className="block w-full text-left py-1 px-2 rounded hover:bg-current/10 truncate"
+                          >
+                            • {e.title}
+                          </button>
+                        ))}
+                      </div>
+                      <div>
+                        <div className="font-semibold mb-1">ตัวละคร ({searchResults.characters.length})</div>
+                        {searchResults.characters.slice(0, 6).map((c) => (
+                          <button
+                            key={c.id}
+                            onClick={() => onSelectCharacter(c.id)}
+                            className="block w-full text-left py-1 px-2 rounded hover:bg-current/10 truncate"
+                          >
+                            • {c.name}
+                          </button>
+                        ))}
+                      </div>
+                      <div>
+                        <div className="font-semibold mb-1">สถานที่ ({searchResults.locations.length})</div>
+                        {searchResults.locations.slice(0, 6).map((l) => (
+                          <button
+                            key={l.id}
+                            onClick={() => onSelectLocation(l.id)}
+                            className="block w-full text-left py-1 px-2 rounded hover:bg-current/10 truncate"
+                          >
+                            • {l.name}
+                          </button>
+                        ))}
+                      </div>
+                      <div>
+                        <div className="font-semibold mb-1">คำคม ({searchResults.quotes.length})</div>
+                        {searchResults.quotes.slice(0, 6).map((qt) => (
+                          <button
+                            key={qt.id}
+                            onClick={() => onSelectQuote(qt)}
+                            className="block w-full text-left py-1 px-2 rounded hover:bg-current/10 truncate"
+                          >
+                            • {qt.title}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className={`lg:col-span-5 p-4 rounded-2xl border ${theme.card}`}>
+              <div className="text-xs font-semibold mb-2">
+                ตัวเลือกขอบเขตตอนสำหรับดูสถิติ (รองรับช่วง {minChapter}–{maxChapter})
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="flex-1">
+                  <span className={`text-xs ${theme.mutedText}`}>ตั้งแต่ตอนที่</span>
+                  <input
+                    type="number"
+                    min={minChapter}
+                    max={scopeEnd}
+                    value={scopeStart}
+                    onChange={(e) => setScopeStart(Math.max(minChapter, Number(e.target.value) || minChapter))}
+                    className={`w-full mt-1 px-3 py-1.5 text-sm rounded-lg border outline-none ${theme.input}`}
+                  />
+                </div>
+                <ArrowRight className={`w-4 h-4 mt-5 ${theme.mutedText}`} />
+                <div className="flex-1">
+                  <span className={`text-xs ${theme.mutedText}`}>ถึงตอนที่</span>
+                  <input
+                    type="number"
+                    min={scopeStart}
+                    max={maxChapter}
+                    value={scopeEnd}
+                    onChange={(e) => setScopeEnd(Math.min(maxChapter, Number(e.target.value) || maxChapter))}
+                    className={`w-full mt-1 px-3 py-1.5 text-sm rounded-lg border outline-none ${theme.input}`}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {[
+              { label: 'บทที่บันทึกไว้', value: scopedChapters.length, icon: BookOpen },
+              { label: 'เหตุการณ์ (ในช่วง)', value: scopedEvents.length, icon: GitCommit },
+              { label: 'ตัวละครที่เปิดเผย', value: visibleData.characters.length, icon: Users },
+              { label: 'สถานที่เชิงลำดับชั้น', value: visibleData.locations.length, icon: MapPin },
+              { label: 'ยุทธภูมิ/เผชิญหน้า', value: scopedEncounters.length, icon: Swords },
+              { label: 'คำคมและปรัชญา', value: scopedQuotes.length, icon: QuoteIcon },
+            ].map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <div key={stat.label} className={`p-4 rounded-2xl border ${theme.card}`}>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-xs ${theme.mutedText}`}>{stat.label}</span>
+                    <Icon className={`w-4 h-4 ${theme.accentText}`} />
+                  </div>
+                  <div className="text-2xl font-bold mt-2">{stat.value}</div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className={`lg:col-span-5 p-5 rounded-2xl border ${theme.card}`}>
+              <h3 className="text-sm font-bold mb-3">สถานะการตรวจสอบความถูกต้องของข้อมูล</h3>
+              <div className="space-y-2.5">
+                {(['verified', 'inferred', 'unverified']).map((st) => (
+                  <div key={st} className="flex items-center justify-between text-sm">
+                    <VerificationBadge status={st} dark={darkMode} />
+                    <span className="font-bold">{verificationCounts[st]} รายการ</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className={`lg:col-span-7 p-5 rounded-2xl border ${theme.card}`}>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold">ความครบถ้วนรายตอน (Chapter Completeness)</h3>
+                <span className={`text-xs ${theme.mutedText}`}>
+                  แสดง {scopedChapters.length} บทที่ผ่าน Spoiler Shield
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1">
+                {scopedChapters.slice(0, 40).map((ch) => (
+                  <div
+                    key={ch.id}
+                    className={`p-2.5 rounded-xl border text-xs ${theme.cardMuted}`}
+                  >
+                    <div className="flex items-center justify-between font-bold">
+                      <span>บทที่ {ch.number}</span>
+                      {ch.completeness === 'complete' ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                      ) : (
+                        <HelpCircle className="w-3.5 h-3.5 text-amber-500" />
+                      )}
+                    </div>
+                    <div className={`truncate mt-1 ${theme.mutedText}`}>{ch.title}</div>
+                  </div>
+                ))}
+                {scopedChapters.length > 40 && (
+                  <div className={`col-span-full text-center text-xs py-1 ${theme.mutedText}`}>
+                    ...และอีก {scopedChapters.length - 40} บท
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              {
+                id: 'timeline',
+                title: 'Interactive Timeline',
+                desc: 'สลับดูลำดับตอนที่เล่ากับลำดับเวลาในเรื่อง พร้อมเส้นเชื่อมเหตุและผลเฉพาะที่มีข้อมูลรองรับ',
+                icon: GitCommit,
+              },
+              {
+                id: 'characters',
+                title: 'Character Journey',
+                desc: 'แบ่งช่วงชีวิตตามจุดเปลี่ยนโดยไม่เดาอายุ พร้อมโหมดเปรียบเทียบตัวละคร 2–3 คน',
+                icon: Users,
+              },
+              {
+                id: 'map',
+                title: 'Story Map & ยุทธภูมิ',
+                desc: 'แผนผัง SVG ลำดับชั้น 5 ระดับ พร้อมวิเคราะห์ยุทธภูมิและแผนภาพลำดับเหตุการณ์อัตโนมัติ',
+                icon: MapIcon,
+              },
+              {
+                id: 'quotes',
+                title: 'คลังคำคมและปรัชญา',
+                desc: 'รวบรวมคำสอน คติพจน์ คำเปรียบเปรย และปณิธานสำคัญ กรองตามแก่นเรื่อง ผู้พูด และเชื่อมเหตุการณ์',
+                icon: QuoteIcon,
+              },
+            ].map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.id}
+                  onClick={() => setActiveView(card.id)}
+                  className={`text-left p-5 rounded-2xl border transition hover:shadow-md group ${theme.card}`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <div className={`p-2.5 rounded-xl ${theme.cardMuted}`}>
+                      <Icon className={`w-5 h-5 ${theme.accentText}`} />
+                    </div>
+                    <ArrowRight className="w-4 h-4 opacity-50 group-hover:translate-x-1 transition" />
+                  </div>
+                  <h3 className="font-bold text-base">{card.title}</h3>
+                  <p className={`text-xs mt-1.5 leading-relaxed ${theme.mutedText}`}>{card.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // VIEW 2: INTERACTIVE TIMELINE
+    // ============================================================================
+
+    function TimelineView({ theme, darkMode, visibleData, onSelectEvent }) {
+      const [orderMode, setOrderMode] = useState('narrative');
+      const [zoom, setZoom] = useState(1);
+      const [filterChar, setFilterChar] = useState('all');
+      const [filterLoc, setFilterLoc] = useState('all');
+      const [filterType, setFilterType] = useState('all');
+
+      const filteredEvents = useMemo(() => {
+        return visibleData.events
+          .filter((e) => (filterChar === 'all' ? true : (e.character_ids || []).includes(filterChar)))
+          .filter((e) => (filterLoc === 'all' ? true : e.location_id === filterLoc))
+          .filter((e) => (filterType === 'all' ? true : e.event_type === filterType))
+          .sort((a, b) =>
+            orderMode === 'narrative'
+              ? (a.narrative_order ?? a.chapter_start) - (b.narrative_order ?? b.chapter_start)
+              : (a.chronological_order ?? a.chapter_start) - (b.chronological_order ?? b.chapter_start)
+          );
+      }, [visibleData.events, filterChar, filterLoc, filterType, orderMode]);
+
+      const cardWidth = Math.round(250 * zoom);
+      const gap = Math.round(56 * zoom);
+      const totalWidth = Math.max(700, filteredEvents.length * (cardWidth + gap) + 80);
+
+      const indexMap = new Map(filteredEvents.map((e, idx) => [e.id, idx]));
+      const causalLinks = [];
+      filteredEvents.forEach((evt, targetIdx) => {
+        (evt.caused_by_event_ids || []).forEach((srcId) => {
+          if (indexMap.has(srcId)) {
+            causalLinks.push({ fromIdx: indexMap.get(srcId), toIdx: targetIdx, id: `${srcId}->${evt.id}` });
+          }
+        });
+      });
+
+      return (
+        <div className="space-y-4">
+          <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${theme.card}`}>
+            <div className={`inline-flex p-1 rounded-xl border ${theme.cardMuted}`}>
+              <button
+                onClick={() => setOrderMode('narrative')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                  orderMode === 'narrative' ? theme.accentBg : ''
+                }`}
+              >
+                <ListOrdered className="w-3.5 h-3.5" />
+                <span>ลำดับตอนที่เล่า</span>
+              </button>
+              <button
+                onClick={() => setOrderMode('chronological')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                  orderMode === 'chronological' ? theme.accentBg : ''
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>ลำดับเวลาในเรื่อง</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Filter className={`w-4 h-4 ${theme.mutedText}`} />
+              <select
+                value={filterChar}
+                onChange={(e) => setFilterChar(e.target.value)}
+                className={`text-xs px-2.5 py-1.5 rounded-lg border outline-none ${theme.input}`}
+              >
+                <option value="all">ตัวละครทั้งหมด</option>
+                {visibleData.characters.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={filterLoc}
+                onChange={(e) => setFilterLoc(e.target.value)}
+                className={`text-xs px-2.5 py-1.5 rounded-lg border outline-none ${theme.input}`}
+              >
+                <option value="all">สถานที่ทั้งหมด</option>
+                {visibleData.locations.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={filterType}
+                onChange={(e) => setFilterType(e.target.value)}
+                className={`text-xs px-2.5 py-1.5 rounded-lg border outline-none ${theme.input}`}
+              >
+                <option value="all">ประเภทเหตุการณ์ทั้งหมด</option>
+                {Object.entries(EVENT_TYPE_META).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+
+              <div className="flex items-center gap-1 ml-1">
+                <button
+                  onClick={() => setZoom((z) => Math.max(0.75, +(z - 0.15).toFixed(2)))}
+                  className={`p-1.5 rounded-lg border ${theme.card}`}
+                  aria-label="ซูมออก"
+                >
+                  <ZoomOut className="w-4 h-4" />
+                </button>
+                <span className="text-xs font-mono w-10 text-center">{Math.round(zoom * 100)}%</span>
+                <button
+                  onClick={() => setZoom((z) => Math.min(1.4, +(z + 0.15).toFixed(2)))}
+                  className={`p-1.5 rounded-lg border ${theme.card}`}
+                  aria-label="ซูมเข้า"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className={`rounded-2xl border p-4 overflow-x-auto ${theme.card}`}>
+            {filteredEvents.length === 0 ? (
+              <div className="py-12 text-center text-sm opacity-70">
+                ไม่พบเหตุการณ์ที่ตรงกับเงื่อนไขการกรอง หรือถูกซ่อนโดยระบบป้องกันสปอยล์
+              </div>
+            ) : (
+              <div style={{ width: totalWidth }} className="relative pt-14 pb-6">
+                <svg
+                  width={totalWidth}
+                  height={70}
+                  className="absolute top-0 left-0 pointer-events-none"
+                >
+                  <defs>
+                    <marker
+                      id="causal-arrow"
+                      viewBox="0 0 10 10"
+                      refX="8"
+                      refY="5"
+                      markerWidth="6"
+                      markerHeight="6"
+                      orient="auto-start-reverse"
+                    >
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill={darkMode ? '#D4AF37' : '#B91C1C'} />
+                    </marker>
+                  </defs>
+                  {causalLinks.map((link) => {
+                    const x1 = 40 + link.fromIdx * (cardWidth + gap) + cardWidth / 2;
+                    const x2 = 40 + link.toIdx * (cardWidth + gap) + cardWidth / 2;
+                    const midX = (x1 + x2) / 2;
+                    return (
+                      <path
+                        key={link.id}
+                        d={`M ${x1} 54 Q ${midX} 6 ${x2} 54`}
+                        fill="none"
+                        stroke={darkMode ? '#D4AF37' : '#B91C1C'}
+                        strokeWidth="2"
+                        strokeDasharray="4 3"
+                        markerEnd="url(#causal-arrow)"
+                      />
+                    );
+                  })}
+                </svg>
+
+                <div
+                  className={`absolute left-8 right-8 top-[60px] h-0.5 ${
+                    darkMode ? 'bg-[#2A2F3A]' : 'bg-[#D6CEC0]'
+                  }`}
+                />
+
+                <div className="flex items-start" style={{ gap, paddingLeft: 40 }}>
+                  {filteredEvents.map((evt) => {
+                    const typeInfo = EVENT_TYPE_META[evt.event_type] || EVENT_TYPE_META.milestone;
+                    const TypeIcon = typeInfo.icon;
+                    return (
+                      <button
+                        key={evt.id}
+                        onClick={() => onSelectEvent(evt.id)}
+                        style={{ width: cardWidth }}
+                        className={`shrink-0 text-left p-4 rounded-2xl border transition hover:shadow-md relative ${theme.cardMuted}`}
+                      >
+                        <span
+                          className={`w-3.5 h-3.5 rounded-full absolute -top-2.5 left-1/2 -translate-x-1/2 border-2 ${
+                            darkMode
+                              ? 'bg-[#D4AF37] border-[#0F1115]'
+                              : 'bg-[#B91C1C] border-[#F8F5EE]'
+                          }`}
+                        />
+                        <div className="flex items-center justify-between gap-2 text-xs mb-2">
+                          <span className="font-mono font-bold">
+                            บทที่ {evt.chapter_start}
+                            {evt.chapter_end > evt.chapter_start ? `–${evt.chapter_end}` : ''}
+                          </span>
+                          <span className="inline-flex items-center gap-1 opacity-80">
+                            <TypeIcon className="w-3.5 h-3.5" />
+                            <span>{typeInfo.label}</span>
+                          </span>
+                        </div>
+                        <h4 className="font-bold text-sm leading-snug">{evt.title}</h4>
+                        <p className={`text-xs mt-1.5 line-clamp-2 ${theme.mutedText}`}>{evt.summary}</p>
+                        <div className="mt-3 flex items-center justify-between">
+                          <VerificationBadge status={evt.verification_status} dark={darkMode} compact />
+                          <span className={`text-[11px] font-mono ${theme.mutedText}`}>{evt.id}</span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <p className={`text-xs ${theme.mutedText}`}>
+            * เส้นประโค้งด้านบนแสดง “เส้นเชื่อมเหตุและผล” เฉพาะเหตุการณ์ที่มีข้อมูล <code>caused_by_event_ids</code> รองรับและผ่านระบบป้องกันสปอยล์แล้วทั้งต้นทางและปลายทาง
+          </p>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // VIEW 3: CHARACTER JOURNEY (with 2-3 Character Comparison Mode + Character Quotes)
+    // ============================================================================
+
+    function CharacterJourneyView({
+      theme,
+      darkMode,
+      visibleData,
+      focusedCharId,
+      setFocusedCharId,
+      onSelectEvent,
+      onJumpToQuotesBySpeaker,
+    }) {
+      const [compareMode, setCompareMode] = useState(false);
+      const [charSearch, setCharSearch] = useState('');
+      const [compareIds, setCompareIds] = useState(() =>
+        visibleData.characters.slice(0, 2).map((c) => c.id)
+      );
+
+      const filteredCharList = useMemo(() => {
+        const q = charSearch.trim().toLowerCase();
+        if (!q) return visibleData.characters;
+        return visibleData.characters.filter(
+          (c) =>
+            c.name.toLowerCase().includes(q) ||
+            (c.role || '').toLowerCase().includes(q) ||
+            (c.faction || '').toLowerCase().includes(q)
+        );
+      }, [visibleData.characters, charSearch]);
+
+      const selectedChar =
+        visibleData.characters.find((c) => c.id === focusedCharId) || filteredCharList[0] || null;
+
+      const selectedCharQuotes = useMemo(() => {
+        if (!selectedChar) return [];
+        return visibleData.quotes.filter((q) => q.speaker_id === selectedChar.id);
+      }, [visibleData.quotes, selectedChar]);
+
+      const toggleCompareChar = (id) => {
+        setCompareIds((prev) => {
+          if (prev.includes(id)) return prev.filter((x) => x !== id);
+          if (prev.length >= 3) return prev;
+          return [...prev, id];
+        });
+      };
+
+      const comparisonEvents = useMemo(() => {
+        if (compareIds.length < 2) return [];
+        return visibleData.events
+          .filter((e) => (e.character_ids || []).some((cid) => compareIds.includes(cid)))
+          .sort((a, b) => a.chapter_start - b.chapter_start);
+      }, [visibleData.events, compareIds]);
+
+      return (
+        <div className="space-y-4">
+          <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${theme.card}`}>
+            <div>
+              <h2 className="text-base font-bold">เส้นทางชีวิตตัวละคร (Character Journey)</h2>
+              <p className={`text-xs ${theme.mutedText}`}>
+                แบ่งช่วงชีวิตตามจุดเปลี่ยนสำคัญโดยไม่เดาอายุ และซ่อนตัวตนลับที่เกินระดับ Spoiler Shield
+              </p>
+            </div>
+            <button
+              onClick={() => setCompareMode((m) => !m)}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border transition ${
+                compareMode ? theme.accentBg : theme.cardMuted
+              }`}
+            >
+              <GitCompare className="w-4 h-4" />
+              <span>{compareMode ? 'กลับสู่โหมดรายบุคคล' : 'โหมดเปรียบเทียบตัวละคร (2–3 คน)'}</span>
+            </button>
+          </div>
+
+          {!compareMode ? (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div className={`lg:col-span-4 p-4 rounded-2xl border space-y-2 ${theme.card}`}>
+                <h3 className="text-xs font-bold uppercase tracking-wider opacity-70">
+                  ตัวละครที่เปิดเผยแล้ว ({filteredCharList.length})
+                </h3>
+                <div className="relative">
+                  <Search className={`w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 ${theme.mutedText}`} />
+                  <input
+                    type="text"
+                    value={charSearch}
+                    onChange={(e) => setCharSearch(e.target.value)}
+                    placeholder="กรองชื่อตัวละคร..."
+                    className={`w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border outline-none ${theme.input}`}
+                  />
+                </div>
+                <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
+                  {filteredCharList.map((ch) => {
+                    const active = selectedChar?.id === ch.id;
+                    return (
+                      <button
+                        key={ch.id}
+                        onClick={() => setFocusedCharId(ch.id)}
+                        className={`w-full text-left p-3 rounded-xl border transition ${
+                          active ? theme.accentBg : `${theme.cardMuted} hover:opacity-85`
+                        }`}
+                      >
+                        <div className="font-bold text-sm">{ch.name}</div>
+                        <div className="text-xs opacity-80 mt-0.5">{ch.role}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className={`lg:col-span-8 p-5 rounded-2xl border ${theme.card}`}>
+                {!selectedChar ? (
+                  <p className={`text-sm ${theme.mutedText}`}>ไม่พบข้อมูลตัวละครในช่วงตอนที่เลือก</p>
+                ) : (
+                  <div className="space-y-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-xl font-bold">{selectedChar.name}</h3>
+                          <VerificationBadge status={selectedChar.verification_status} dark={darkMode} />
+                        </div>
+                        <p className={`text-xs mt-1 ${theme.mutedText}`}>
+                          รหัสอ้างอิง: <code className="font-mono">{selectedChar.id}</code> • ฝ่าย: {selectedChar.faction}
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="text-sm leading-relaxed">{selectedChar.summary}</p>
+
+                    {selectedChar.secret_aliases.length > 0 && (
+                      <div className={`p-3 rounded-xl border ${theme.cardMuted}`}>
+                        <div className="text-xs font-bold mb-1">ฉายา / ตัวตนลับที่เปิดเผยแล้ว:</div>
+                        <div className="flex flex-wrap gap-2">
+                          {selectedChar.secret_aliases.map((sa, idx) => (
+                            <span
+                              key={idx}
+                              className={`text-xs px-2.5 py-1 rounded-lg border ${theme.card}`}
+                            >
+                              {sa.alias} (เปิดเผยบทที่ {sa.revealed_at_chapter})
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div>
+                      <h4 className="text-sm font-bold mb-3">ช่วงชีวิตตามจุดเปลี่ยน (ไม่เดาอายุ)</h4>
+                      <div className="space-y-3 border-l-2 border-current/20 pl-4">
+                        {visibleData.character_stages
+                          .filter((s) => s.character_id === selectedChar.id)
+                          .sort((a, b) => a.chapter_start - b.chapter_start)
+                          .map((stg) => (
+                            <div key={stg.id} className={`p-3.5 rounded-xl border ${theme.cardMuted}`}>
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-bold text-sm">{stg.title}</span>
+                                <span className="text-xs font-mono opacity-80">
+                                  บทที่ {stg.chapter_start}–{stg.chapter_end}
+                                </span>
+                              </div>
+                              <p className={`text-xs mt-1 ${theme.mutedText}`}>{stg.summary}</p>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+
+                    {selectedCharQuotes.length > 0 && (
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="text-sm font-bold flex items-center gap-1.5">
+                            <QuoteIcon className={`w-4 h-4 ${theme.accentText}`} />
+                            <span>คำคมและคำสอนของตัวละครนี้ ({selectedCharQuotes.length})</span>
+                          </h4>
+                          <button
+                            onClick={() => onJumpToQuotesBySpeaker(selectedChar.id)}
+                            className={`text-xs font-semibold hover:underline ${theme.accentText}`}
+                          >
+                            ดูทั้งหมดในคลังคำคม →
+                          </button>
+                        </div>
+                        <div className="space-y-2">
+                          {selectedCharQuotes.slice(0, 3).map((q) => (
+                            <div key={q.id} className={`p-3 rounded-xl border text-xs ${theme.cardMuted}`}>
+                              <div className="flex items-center justify-between gap-2 mb-1">
+                                <span className="font-bold">{q.title}</span>
+                                <span className="font-mono opacity-75 shrink-0">บทที่ {q.chapter_start}</span>
+                              </div>
+                              <p className="italic opacity-90 line-clamp-2">“{q.quote_text}”</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div>
+                      <h4 className="text-sm font-bold mb-2">ความสัมพันธ์ที่เปิดเผยแล้ว</h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {visibleData.relationships
+                          .filter(
+                            (r) =>
+                              r.from_character_id === selectedChar.id ||
+                              r.to_character_id === selectedChar.id
+                          )
+                          .map((rel) => (
+                            <div key={rel.id} className={`p-3 rounded-xl border text-xs ${theme.cardMuted}`}>
+                              <div className="font-bold">{rel.title}</div>
+                              <div className={`mt-1 ${theme.mutedText}`}>{rel.summary}</div>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className={`p-5 rounded-2xl border space-y-4 ${theme.card}`}>
+              <div>
+                <div className="text-xs font-bold mb-2">เลือกตัวละครเพื่อเปรียบเทียบ (เลือกได้ 2–3 คน):</div>
+                <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
+                  {visibleData.characters.map((ch) => {
+                    const selected = compareIds.includes(ch.id);
+                    return (
+                      <button
+                        key={ch.id}
+                        onClick={() => toggleCompareChar(ch.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
+                          selected ? theme.accentBg : theme.cardMuted
+                        }`}
+                      >
+                        {ch.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {compareIds.length < 2 ? (
+                <p className={`text-sm py-6 text-center ${theme.mutedText}`}>
+                  กรุณาเลือกตัวละครอย่างน้อย 2 คนเพื่อเปรียบเทียบช่วงเวลาที่พบกัน แยกกัน หรือเจอเหตุการณ์เดียวกัน
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b border-current/15">
+                        <th className="text-left py-2 px-3">บทที่ / เหตุการณ์</th>
+                        <th className="text-left py-2 px-3">สถานะร่วมกัน</th>
+                        {compareIds.map((cid) => {
+                          const c = visibleData.characters.find((x) => x.id === cid);
+                          return (
+                            <th key={cid} className="text-center py-2 px-3">
+                              {c?.name || cid}
+                            </th>
+                          );
+                        })}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {comparisonEvents.map((evt) => {
+                        const presentCount = compareIds.filter((cid) =>
+                          (evt.character_ids || []).includes(cid)
+                        ).length;
+                        const statusLabel =
+                          presentCount >= 2
+                            ? evt.event_type === 'departure'
+                              ? 'แยกทางกัน'
+                              : 'พบกัน / เหตุการณ์เดียวกัน'
+                            : 'เส้นทางแยกกัน';
+                        return (
+                          <tr key={evt.id} className="border-b border-current/10 hover:bg-current/5">
+                            <td className="py-2.5 px-3">
+                              <button
+                                onClick={() => onSelectEvent(evt.id)}
+                                className="text-left hover:underline font-semibold"
+                              >
+                                บทที่ {evt.chapter_start}: {evt.title}
+                              </button>
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${
+                                  presentCount >= 2
+                                    ? darkMode
+                                      ? 'bg-teal-950/60 text-teal-300 border-teal-800'
+                                      : 'bg-teal-50 text-teal-800 border-teal-200'
+                                    : theme.cardMuted
+                                }`}
+                              >
+                                {presentCount >= 2 ? <Users className="w-3 h-3" /> : <Route className="w-3 h-3" />}
+                                <span>{statusLabel}</span>
+                              </span>
+                            </td>
+                            {compareIds.map((cid) => {
+                              const here = (evt.character_ids || []).includes(cid);
+                              return (
+                                <td key={cid} className="text-center py-2.5 px-3">
+                                  {here ? (
+                                    <CheckCircle2 className={`w-4 h-4 mx-auto ${theme.jadeText}`} />
+                                  ) : (
+                                    <span className="opacity-30">—</span>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // VIEW 4: STORY MAP & แผนที่ยุทธภูมิ (Hierarchical Schematic SVG + Fallback)
+    // ============================================================================
+
+    function StoryMapView({
+      theme,
+      darkMode,
+      visibleData,
+      focusedMapLocationId,
+      setFocusedMapLocationId,
+      selectedEncounterId,
+      setSelectedEncounterId,
+      onSelectEvent,
+    }) {
+      const [layers, setLayers] = useState({
+        locations: true,
+        journeys: true,
+        events: true,
+        encounters: true,
+        factions: true,
+      });
+
+      const toggleLayer = (key) => setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
+
+      const currentContainer =
+        visibleData.locations.find((l) => l.id === focusedMapLocationId) ||
+        visibleData.locations.find((l) => l.region_level === 'world') ||
+        visibleData.locations[0] ||
+        null;
+
+      const breadcrumbs = useMemo(() => {
+        const trail = [];
+        let cursor = currentContainer;
+        while (cursor) {
+          trail.unshift(cursor);
+          cursor = visibleData.locations.find((l) => l.id === cursor.parent_location_id) || null;
+        }
+        return trail;
+      }, [currentContainer, visibleData.locations]);
+
+      const childLocations = useMemo(() => {
+        if (!currentContainer) return [];
+        const direct = visibleData.locations.filter((l) => l.parent_location_id === currentContainer.id);
+        return direct.length > 0 ? direct : [currentContainer];
+      }, [currentContainer, visibleData.locations]);
+
+      const childIds = new Set(childLocations.map((l) => l.id));
+
+      const visibleJourneys = visibleData.journeys.filter(
+        (j) => childIds.has(j.from_location_id) && childIds.has(j.to_location_id)
+      );
+
+      const selectedEncounter = visibleData.encounters.find((e) => e.id === selectedEncounterId) || null;
+
+      return (
+        <div className="space-y-4">
+          <div
+            className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl border text-xs sm:text-sm font-semibold ${
+              darkMode
+                ? 'bg-amber-950/40 border-amber-800/60 text-amber-200'
+                : 'bg-amber-50 border-amber-300 text-amber-900'
+            }`}
+          >
+            <ShieldAlert className="w-5 h-5 shrink-0" />
+            <span>
+              ตำแหน่งเชิงแผนผัง ไม่ใช่พิกัดยืนยันจากต้นฉบับ — ไม่มีการกำหนดมาตราส่วนหรือระยะทางเองเพื่อความถูกต้องตามวรรณกรรม
+            </span>
+          </div>
+
+          <div className={`p-4 rounded-2xl border space-y-3 ${theme.card}`}>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className={`font-semibold mr-1 ${theme.mutedText}`}>ลำดับชั้นแผนที่:</span>
+              {breadcrumbs.map((loc, idx) => (
+                <React.Fragment key={loc.id}>
+                  {idx > 0 && <ChevronRight className="w-3.5 h-3.5 opacity-50" />}
+                  <button
+                    onClick={() => {
+                      setFocusedMapLocationId(loc.id);
+                      setSelectedEncounterId(null);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg border transition ${
+                      idx === breadcrumbs.length - 1 ? theme.accentBg : theme.cardMuted
+                    }`}
+                  >
+                    {loc.name} ({REGION_LEVEL_LABEL[loc.region_level] || loc.region_level})
+                  </button>
+                </React.Fragment>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-current/10">
+              <span className={`inline-flex items-center gap-1 text-xs font-semibold ${theme.mutedText}`}>
+                <Layers className="w-3.5 h-3.5" />
+                เลเยอร์:
+              </span>
+              {[
+                { key: 'locations', label: 'สถานที่สำคัญ', icon: MapPin },
+                { key: 'journeys', label: 'เส้นทางเดินทาง', icon: Route },
+                { key: 'events', label: 'จุดเกิดเหตุการณ์', icon: GitCommit },
+                { key: 'encounters', label: 'ยุทธภูมิ/เผชิญหน้า', icon: Swords },
+                { key: 'factions', label: 'กลุ่ม/ฝ่าย', icon: Flag },
+              ].map((ly) => {
+                const Icon = ly.icon;
+                const on = layers[ly.key];
+                return (
+                  <button
+                    key={ly.key}
+                    onClick={() => toggleLayer(ly.key)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition ${
+                      on ? theme.accentBg : `${theme.cardMuted} opacity-60`
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{ly.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className={`lg:col-span-8 rounded-2xl border overflow-hidden ${theme.card}`}>
+              {selectedEncounter && !selectedEncounter.has_spatial_data ? (
+                <div className="p-6 space-y-4">
+                  <div
+                    className={`flex items-start gap-2.5 p-3.5 rounded-xl border text-xs ${
+                      darkMode
+                        ? 'bg-sky-950/40 border-sky-800 text-sky-200'
+                        : 'bg-sky-50 border-sky-200 text-sky-900'
+                    }`}
+                  >
+                    <Info className="w-4 h-4 shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-bold">สลับแสดงเป็นแผนภาพลำดับเหตุการณ์อัตโนมัติ</div>
+                      <p className="mt-0.5 opacity-90">
+                        ยุทธภูมินี้มีข้อมูลตำแหน่งเชิงพื้นที่ในต้นฉบับไม่เพียงพอ จึงไม่จำลองผังแผนที่และแสดงเป็นลำดับขั้นตอนแทน
+                      </p>
+                    </div>
+                  </div>
+
+                  <h3 className="text-base font-bold">{selectedEncounter.title}</h3>
+                  <div className="space-y-3">
+                    {(selectedEncounter.key_sequence || []).map((step, idx) => (
+                      <div key={idx} className="flex items-start gap-3">
+                        <div
+                          className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${theme.accentBg}`}
+                        >
+                          {idx + 1}
+                        </div>
+                        <div className={`flex-1 p-3 rounded-xl border text-sm ${theme.cardMuted}`}>
+                          {step}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => setSelectedEncounterId(null)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border ${theme.cardMuted}`}
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span>กลับสู่แผนผัง SVG</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="relative">
+                  <svg
+                    viewBox="0 0 1000 520"
+                    className={`w-full h-auto block ${darkMode ? 'bg-[#12161E]' : 'bg-[#F3EDE0]'}`}
+                    role="img"
+                    aria-label="แผนที่เชิงแผนผังแบบโต้ตอบ"
+                  >
+                    <defs>
+                      <pattern id="atlas-grid" width="50" height="50" patternUnits="userSpaceOnUse">
+                        <path
+                          d="M 50 0 L 0 0 0 50"
+                          fill="none"
+                          stroke={darkMode ? '#1F2633' : '#E2D9C8'}
+                          strokeWidth="1"
+                        />
+                      </pattern>
+                    </defs>
+                    <rect width="1000" height="520" fill="url(#atlas-grid)" />
+
+                    {layers.journeys &&
+                      visibleJourneys.map((j) => {
+                        const from = childLocations.find((l) => l.id === j.from_location_id);
+                        const to = childLocations.find((l) => l.id === j.to_location_id);
+                        if (!from || !to || !from.schematic_pos || !to.schematic_pos) return null;
+                        return (
+                          <g key={j.id}>
+                            <line
+                              x1={from.schematic_pos.x}
+                              y1={from.schematic_pos.y}
+                              x2={to.schematic_pos.x}
+                              y2={to.schematic_pos.y}
+                              stroke={darkMode ? '#2DD4BF' : '#0F766E'}
+                              strokeWidth="3"
+                              strokeDasharray="8 6"
+                            />
+                          </g>
+                        );
+                      })}
+
+                    {layers.locations &&
+                      childLocations.map((loc, idx) => {
+                        const pos = loc.schematic_pos || {
+                          x: 160 + ((idx * 170) % 700),
+                          y: 120 + Math.floor((idx * 170) / 700) * 140,
+                        };
+                        const hasChildren = visibleData.locations.some(
+                          (c) => c.parent_location_id === loc.id
+                        );
+                        const locEvents = visibleData.events.filter((e) => e.location_id === loc.id);
+                        const locEncounters = visibleData.encounters.filter(
+                          (e) => e.location_id === loc.id && e.has_spatial_data
+                        );
+
+                        return (
+                          <g
+                            key={loc.id}
+                            transform={`translate(${pos.x}, ${pos.y})`}
+                            className="cursor-pointer"
+                            onClick={() => {
+                              if (hasChildren) setFocusedMapLocationId(loc.id);
+                            }}
+                          >
+                            <circle
+                              r={hasChildren ? 46 : 32}
+                              fill={darkMode ? '#1B2230' : '#FFFDF9'}
+                              stroke={darkMode ? '#D4AF37' : '#B91C1C'}
+                              strokeWidth={hasChildren ? 2.5 : 2}
+                            />
+                            <text
+                              y={hasChildren ? 64 : 50}
+                              textAnchor="middle"
+                              fill={darkMode ? '#EDE9E0' : '#1C1917'}
+                              fontSize="14"
+                              fontWeight="bold"
+                            >
+                              {loc.name}
+                            </text>
+                            {layers.factions && loc.faction_label && (
+                              <text
+                                y={hasChildren ? 82 : 68}
+                                textAnchor="middle"
+                                fill={darkMode ? '#9CA3AF' : '#57534E'}
+                                fontSize="11"
+                              >
+                                ฝ่าย: {loc.faction_label}
+                              </text>
+                            )}
+                            {hasChildren && (
+                              <text
+                                y={4}
+                                textAnchor="middle"
+                                fill={darkMode ? '#D4AF37' : '#B91C1C'}
+                                fontSize="11"
+                                fontWeight="bold"
+                              >
+                                คลิกเจาะลึก
+                              </text>
+                            )}
+
+                            {layers.events && locEvents.length > 0 && (
+                              <g
+                                transform="translate(-38, -32)"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onSelectEvent(locEvents[0].id);
+                                }}
+                              >
+                                <circle r="13" fill={darkMode ? '#2DD4BF' : '#0F766E'} />
+                                <text y="4" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="bold">
+                                  {locEvents.length}
+                                </text>
+                              </g>
+                            )}
+
+                            {layers.encounters && locEncounters.length > 0 && (
+                              <g
+                                transform="translate(38, -32)"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedEncounterId(locEncounters[0].id);
+                                }}
+                              >
+                                <circle r="14" fill="#B91C1C" />
+                                <text y="4" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="bold">
+                                  ⚔
+                                </text>
+                              </g>
+                            )}
+                          </g>
+                        );
+                      })}
+                  </svg>
+                </div>
+              )}
+            </div>
+
+            <div className={`lg:col-span-4 p-4 rounded-2xl border space-y-4 ${theme.card}`}>
+              <div>
+                <h3 className="text-sm font-bold flex items-center gap-1.5">
+                  <Swords className={`w-4 h-4 ${theme.accentText}`} />
+                  <span>ยุทธภูมิและการเผชิญหน้า ({visibleData.encounters.length})</span>
+                </h3>
+                <p className={`text-xs mt-0.5 ${theme.mutedText}`}>
+                  คลิกเพื่อดูสรุปเชิงวรรณกรรม (หากข้อมูลพิกัดไม่พอจะสลับเป็นแผนภาพอัตโนมัติ)
+                </p>
+              </div>
+
+              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                {visibleData.encounters.map((enc) => {
+                  const active = selectedEncounterId === enc.id;
+                  return (
+                    <button
+                      key={enc.id}
+                      onClick={() => setSelectedEncounterId(enc.id)}
+                      className={`w-full text-left p-3 rounded-xl border text-xs transition ${
+                        active ? theme.accentBg : theme.cardMuted
+                      }`}
+                    >
+                      <div className="font-bold">{enc.title}</div>
+                      <div className="mt-1 opacity-80">
+                        บทที่ {enc.chapter_start} •{' '}
+                        {enc.has_spatial_data ? 'มีตำแหน่งเชิงแผนผัง' : 'แผนภาพลำดับเหตุการณ์'}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {selectedEncounter && (
+                <div className={`p-3.5 rounded-xl border space-y-2.5 text-xs ${theme.cardMuted}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-sm">วิเคราะห์เชิงวรรณกรรม</span>
+                    <VerificationBadge status={selectedEncounter.verification_status} dark={darkMode} compact />
+                  </div>
+                  <div>
+                    <span className="font-bold">1. บริบทก่อนเหตุการณ์: </span>
+                    <span className={theme.mutedText}>{selectedEncounter.pre_context}</span>
+                  </div>
+                  <div>
+                    <span className="font-bold">2. ฝ่ายและตัวละคร: </span>
+                    <ul className={`list-disc pl-4 mt-0.5 ${theme.mutedText}`}>
+                      {(selectedEncounter.factions_and_characters || []).map((f, i) => (
+                        <li key={i}>
+                          <strong>{f.faction}:</strong> {f.members.join(', ')}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <span className="font-bold">3. ตำแหน่งที่ต้นฉบับระบุ: </span>
+                    <span className={theme.mutedText}>{selectedEncounter.source_location_note}</span>
+                  </div>
+                  <div>
+                    <span className="font-bold">4. ลำดับเหตุการณ์หลัก: </span>
+                    <ul className={`list-disc pl-4 mt-0.5 ${theme.mutedText}`}>
+                      {(selectedEncounter.key_sequence || []).map((s, i) => (
+                        <li key={i}>{s}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <span className="font-bold">5. จุดเปลี่ยน: </span>
+                    <span className={theme.mutedText}>{selectedEncounter.turning_point}</span>
+                  </div>
+                  <div>
+                    <span className="font-bold">6. ผลลัพธ์: </span>
+                    <span className={theme.mutedText}>{selectedEncounter.outcome}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // VIEW 5: QUOTES & PHILOSOPHY LIBRARY (คลังคำคมและปรัชญา)
+    // ============================================================================
+
+    function QuotesView({
+      theme,
+      darkMode,
+      visibleData,
+      quoteJumpFilter,
+      onJumpToCharacter,
+      onJumpToMap,
+      onSelectEvent,
+      showToast,
+    }) {
+      const [qSearch, setQSearch] = useState('');
+      const [selectedCategory, setSelectedCategory] = useState('all');
+      const [selectedTheme, setSelectedTheme] = useState('all');
+      const [selectedSpeaker, setSelectedSpeaker] = useState('all');
+      const [sortOrder, setSortOrder] = useState('asc');
+      const [page, setPage] = useState(1);
+      const [expandedIds, setExpandedIds] = useState({});
+      const [copiedId, setCopiedId] = useState(null);
+      const [spotlightQuote, setSpotlightQuote] = useState(null);
+
+      const PAGE_SIZE = 24;
+
+      useEffect(() => {
+        if (!quoteJumpFilter) return;
+        setQSearch(quoteJumpFilter.search || '');
+        setSelectedCategory(quoteJumpFilter.category || 'all');
+        setSelectedTheme(quoteJumpFilter.theme || 'all');
+        setSelectedSpeaker(quoteJumpFilter.speakerKey || 'all');
+        setPage(1);
+      }, [quoteJumpFilter]);
+
+      const charMap = useMemo(
+        () => new Map(visibleData.characters.map((c) => [c.id, c])),
+        [visibleData.characters]
+      );
+      const locMap = useMemo(
+        () => new Map(visibleData.locations.map((l) => [l.id, l])),
+        [visibleData.locations]
+      );
+      const eventSet = useMemo(
+        () => new Set(visibleData.events.map((e) => e.id)),
+        [visibleData.events]
+      );
+
+      // Build dynamic filter options with counts
+      const categoryCounts = useMemo(() => {
+        const counts = {};
+        visibleData.quotes.forEach((q) => {
+          const cat = q.category || 'other';
+          counts[cat] = (counts[cat] || 0) + 1;
+        });
+        return counts;
+      }, [visibleData.quotes]);
+
+      const themeOptions = useMemo(() => {
+        const counts = new Map();
+        visibleData.quotes.forEach((q) => {
+          (q.themes || []).forEach((t) => {
+            counts.set(t, (counts.get(t) || 0) + 1);
+          });
+        });
+        return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+      }, [visibleData.quotes]);
+
+      const speakerOptions = useMemo(() => {
+        const map = new Map();
+        visibleData.quotes.forEach((q) => {
+          const key = q.speaker_id ? `id:${q.speaker_id}` : `label:${q.speaker_label || 'ไม่ระบุผู้พูด'}`;
+          const displayLabel = q.speaker_id && charMap.has(q.speaker_id)
+            ? charMap.get(q.speaker_id).name
+            : (q.speaker_label || 'ไม่ระบุผู้พูด');
+          if (!map.has(key)) {
+            map.set(key, { key, label: displayLabel, count: 0 });
+          }
+          map.get(key).count += 1;
+        });
+        return Array.from(map.values()).sort((a, b) => b.count - a.count);
+      }, [visibleData.quotes, charMap]);
+
+      const filteredQuotes = useMemo(() => {
+        const term = qSearch.trim().toLowerCase();
+        const result = visibleData.quotes.filter((q) => {
+          if (selectedCategory !== 'all' && q.category !== selectedCategory) return false;
+          if (selectedTheme !== 'all' && !(q.themes || []).includes(selectedTheme)) return false;
+          if (selectedSpeaker !== 'all') {
+            const key = q.speaker_id ? `id:${q.speaker_id}` : `label:${q.speaker_label || 'ไม่ระบุผู้พูด'}`;
+            if (key !== selectedSpeaker) return false;
+          }
+          if (term) {
+            const hay = [
+              q.title,
+              q.quote_text,
+              q.speaker_label,
+              q.core_meaning,
+              q.context,
+              q.impact_on_story,
+              ...(q.themes || []),
+            ]
+              .filter(Boolean)
+              .join(' ')
+              .toLowerCase();
+            if (!hay.includes(term)) return false;
+          }
+          return true;
+        });
+
+        result.sort((a, b) => {
+          const diff = (a.chapter_start || 0) - (b.chapter_start || 0);
+          if (diff !== 0) return sortOrder === 'asc' ? diff : -diff;
+          return sortOrder === 'asc'
+            ? (a.id || '').localeCompare(b.id || '')
+            : (b.id || '').localeCompare(a.id || '');
+        });
+
+        return result;
+      }, [visibleData.quotes, selectedCategory, selectedTheme, selectedSpeaker, qSearch, sortOrder]);
+
+      const totalPages = Math.max(1, Math.ceil(filteredQuotes.length / PAGE_SIZE));
+      const safePage = Math.min(page, totalPages);
+      const paginatedQuotes = filteredQuotes.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+      useEffect(() => {
+        setPage(1);
+      }, [qSearch, selectedCategory, selectedTheme, selectedSpeaker, sortOrder]);
+
+      const hasActiveFilters =
+        qSearch.trim() !== '' ||
+        selectedCategory !== 'all' ||
+        selectedTheme !== 'all' ||
+        selectedSpeaker !== 'all';
+
+      const resetFilters = () => {
+        setQSearch('');
+        setSelectedCategory('all');
+        setSelectedTheme('all');
+        setSelectedSpeaker('all');
+        setSpotlightQuote(null);
+      };
+
+      const handlePickRandom = () => {
+        const pool = filteredQuotes.length > 0 ? filteredQuotes : visibleData.quotes;
+        if (pool.length === 0) return;
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        setSpotlightQuote(picked);
+      };
+
+      const handleCopyQuote = (q) => {
+        const textToCopy = `“${q.quote_text}”\n— ${q.speaker_label || 'ไม่ระบุผู้พูด'} (กระบี่จงมา บทที่ ${q.chapter_start})`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(textToCopy).then(() => {
+            setCopiedId(q.id);
+            showToast('คัดลอกคำคมลงคลิปบอร์ดแล้ว', 'success');
+            setTimeout(() => setCopiedId(null), 2000);
+          });
+        } else {
+          showToast('เบราว์เซอร์ไม่รองรับการคัดลอกอัตโนมัติ', 'error');
+        }
+      };
+
+      const toggleExpand = (id) => {
+        setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+      };
+
+      return (
+        <div className="space-y-4">
+          {/* Header & Spotlight trigger */}
+          <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${theme.card}`}>
+            <div>
+              <h2 className="text-base font-bold flex items-center gap-2">
+                <QuoteIcon className={`w-5 h-5 ${theme.accentText}`} />
+                <span>คลังคำคมและปรัชญา (Quotes & Philosophy)</span>
+              </h2>
+              <p className={`text-xs mt-0.5 ${theme.mutedText}`}>
+                แสดง {filteredQuotes.length} จาก {visibleData.quotes.length} รายการที่เปิดเผยแล้วตามระดับ Spoiler Shield
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={handlePickRandom}
+                disabled={visibleData.quotes.length === 0}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition ${theme.accentBg} disabled:opacity-40`}
+              >
+                <Shuffle className="w-3.5 h-3.5" />
+                <span>สุ่มคำคมเตือนใจ</span>
+              </button>
+              {hasActiveFilters && (
+                <button
+                  onClick={resetFilters}
+                  className={`inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-medium border ${theme.cardMuted}`}
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>ล้างตัวกรอง</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Spotlight Random Quote Card */}
+          {spotlightQuote && (
+            <div
+              className={`p-5 rounded-2xl border-2 relative ${
+                darkMode
+                  ? 'bg-[#1A1E27] border-[#D4AF37]/60'
+                  : 'bg-[#FFFBF0] border-[#B91C1C]/40'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className={`inline-flex items-center gap-1.5 text-xs font-bold ${theme.accentText}`}>
+                  <Sparkles className="w-4 h-4" />
+                  <span>คำคมสุ่มแนะนำ • บทที่ {spotlightQuote.chapter_start}</span>
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={handlePickRandom}
+                    className={`px-2.5 py-1 rounded-lg text-xs border ${theme.card}`}
+                  >
+                    สุ่มใหม่
+                  </button>
+                  <button
+                    onClick={() => setSpotlightQuote(null)}
+                    className={`p-1 rounded-lg border ${theme.card}`}
+                    aria-label="ปิดกล่องคำคมสุ่ม"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+              <h3 className="font-bold text-base">{spotlightQuote.title}</h3>
+              <blockquote
+                className={`mt-2 pl-4 border-l-4 text-sm sm:text-base leading-relaxed italic ${
+                  darkMode ? 'border-[#D4AF37] text-[#F5F2EB]' : 'border-[#B91C1C] text-[#1C1917]'
+                }`}
+              >
+                “{spotlightQuote.quote_text}”
+              </blockquote>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold">— {spotlightQuote.speaker_label || 'ไม่ระบุผู้พูด'}</span>
+                <span className={theme.mutedText}>{spotlightQuote.core_meaning}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Filter & Search Bar */}
+          <div className={`p-4 rounded-2xl border space-y-3 ${theme.card}`}>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+              <div className="md:col-span-4 relative">
+                <Search className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 ${theme.mutedText}`} />
+                <input
+                  type="text"
+                  value={qSearch}
+                  onChange={(e) => setQSearch(e.target.value)}
+                  placeholder="ค้นหาข้อความคำคม, แก่นความหมาย, ผู้พูด..."
+                  className={`w-full pl-9 pr-8 py-2 text-xs rounded-xl border outline-none ${theme.input}`}
+                />
+                {qSearch && (
+                  <button
+                    onClick={() => setQSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100"
+                    aria-label="ล้างคำค้นหา"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="md:col-span-3">
+                <select
+                  value={selectedTheme}
+                  onChange={(e) => setSelectedTheme(e.target.value)}
+                  className={`w-full px-3 py-2 text-xs rounded-xl border outline-none ${theme.input}`}
+                >
+                  <option value="all">แก่นเรื่องทั้งหมด ({themeOptions.length} หมวด)</option>
+                  {themeOptions.map(([t, count]) => (
+                    <option key={t} value={t}>
+                      {t} ({count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="md:col-span-3">
+                <select
+                  value={selectedSpeaker}
+                  onChange={(e) => setSelectedSpeaker(e.target.value)}
+                  className={`w-full px-3 py-2 text-xs rounded-xl border outline-none ${theme.input}`}
+                >
+                  <option value="all">ผู้พูดทั้งหมด ({speakerOptions.length} รายชื่อ)</option>
+                  {speakerOptions.map((sp) => (
+                    <option key={sp.key} value={sp.key}>
+                      {sp.label} ({sp.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="md:col-span-2">
+                <select
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(e.target.value)}
+                  className={`w-full px-3 py-2 text-xs rounded-xl border outline-none ${theme.input}`}
+                >
+                  <option value="asc">เรียงตอน: น้อย → มาก</option>
+                  <option value="desc">เรียงตอน: มาก → น้อย</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Category Quick Pills */}
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-current/10">
+              <button
+                onClick={() => setSelectedCategory('all')}
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition ${
+                  selectedCategory === 'all' ? theme.accentBg : theme.cardMuted
+                }`}
+              >
+                ทุกประเภท ({visibleData.quotes.length})
+              </button>
+              {Object.entries(QUOTE_CATEGORY_META).map(([catKey, meta]) => {
+                const cnt = categoryCounts[catKey] || 0;
+                if (cnt === 0 && selectedCategory !== catKey) return null;
+                return (
+                  <button
+                    key={catKey}
+                    onClick={() => setSelectedCategory(catKey)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition ${
+                      selectedCategory === catKey ? theme.accentBg : theme.cardMuted
+                    }`}
+                  >
+                    {meta.label} ({cnt})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Quotes List */}
+          {filteredQuotes.length === 0 ? (
+            <div className={`p-12 rounded-2xl border text-center ${theme.card}`}>
+              <QuoteIcon className={`w-10 h-10 mx-auto mb-3 opacity-40`} />
+              <p className="font-bold text-sm">ไม่พบคำคมที่ตรงกับเงื่อนไขการค้นหา</p>
+              <p className={`text-xs mt-1 ${theme.mutedText}`}>
+                ลองปรับลดตัวกรอง หรือขยับแถบ Spoiler Shield เพื่อเปิดเผยตอนที่มากขึ้น
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {paginatedQuotes.map((q) => {
+                  const isExpanded = !!expandedIds[q.id];
+                  const speakerChar = q.speaker_id ? charMap.get(q.speaker_id) : null;
+                  const locObj = q.location_id ? locMap.get(q.location_id) : null;
+                  const hasEvent = q.related_event_id && eventSet.has(q.related_event_id);
+                  const listeners = (q.listener_ids || [])
+                    .map((lid) => charMap.get(lid))
+                    .filter(Boolean);
+
+                  return (
+                    <article
+                      key={q.id}
+                      className={`p-5 rounded-2xl border flex flex-col justify-between gap-3 transition hover:shadow-md ${theme.card}`}
+                    >
+                      <div className="space-y-3">
+                        {/* Card Top Row */}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`text-xs font-mono font-bold px-2 py-0.5 rounded-md border ${theme.cardMuted}`}
+                            >
+                              บทที่ {q.chapter_start}
+                              {q.chapter_end > q.chapter_start ? `–${q.chapter_end}` : ''}
+                            </span>
+                            <QuoteCategoryBadge category={q.category} dark={darkMode} />
+                            <VerificationBadge status={q.verification_status} dark={darkMode} compact />
+                          </div>
+
+                          <button
+                            onClick={() => handleCopyQuote(q)}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs border transition ${theme.cardMuted} hover:opacity-80`}
+                            title="คัดลอกคำคม"
+                          >
+                            {copiedId === q.id ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                <span>คัดลอกแล้ว</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>คัดลอก</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        {/* Title */}
+                        <h3 className="font-bold text-base leading-snug">{q.title}</h3>
+
+                        {/* Quote Text */}
+                        <blockquote
+                          className={`pl-3.5 py-2 pr-3 rounded-r-xl border-l-4 text-sm leading-relaxed ${
+                            darkMode
+                              ? 'bg-[#12151B] border-[#D4AF37] text-[#F5F2EB]'
+                              : 'bg-[#FAF6EE] border-[#B91C1C] text-[#1C1917]'
+                          }`}
+                        >
+                          “{q.quote_text}”
+                        </blockquote>
+
+                        {/* Speaker / Listener / Location Metadata */}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+                          <div className="inline-flex items-center gap-1">
+                            <span className={theme.mutedText}>ผู้กล่าว:</span>
+                            {speakerChar ? (
+                              <button
+                                onClick={() => onJumpToCharacter(speakerChar.id)}
+                                className={`font-semibold hover:underline ${theme.accentText}`}
+                              >
+                                {q.speaker_label || speakerChar.name}
+                              </button>
+                            ) : (
+                              <span className="font-semibold">{q.speaker_label || 'ไม่ระบุผู้พูด'}</span>
+                            )}
+                          </div>
+
+                          {listeners.length > 0 && (
+                            <div className="inline-flex items-center gap-1 flex-wrap">
+                              <span className={theme.mutedText}>• ผู้ฟัง:</span>
+                              {listeners.map((lch, idx) => (
+                                <React.Fragment key={lch.id}>
+                                  {idx > 0 && <span className={theme.mutedText}>,</span>}
+                                  <button
+                                    onClick={() => onJumpToCharacter(lch.id)}
+                                    className="hover:underline font-medium"
+                                  >
+                                    {lch.name}
+                                  </button>
+                                </React.Fragment>
+                              ))}
+                            </div>
+                          )}
+
+                          {locObj && (
+                            <button
+                              onClick={() => onJumpToMap(locObj.id)}
+                              className={`inline-flex items-center gap-1 hover:underline ${theme.jadeText}`}
+                            >
+                              <MapPin className="w-3 h-3" />
+                              <span>{locObj.name}</span>
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Core Meaning */}
+                        {q.core_meaning && (
+                          <div className={`p-3 rounded-xl border text-xs leading-relaxed ${theme.cardMuted}`}>
+                            <span className="font-bold">แก่นความหมาย: </span>
+                            <span>{q.core_meaning}</span>
+                          </div>
+                        )}
+
+                        {/* Expandable Context & Impact */}
+                        {isExpanded && (
+                          <div className={`p-3 rounded-xl border space-y-2 text-xs leading-relaxed ${theme.cardMuted}`}>
+                            {q.context && (
+                              <div>
+                                <span className="font-bold">บริบทในเรื่อง: </span>
+                                <span className={theme.mutedText}>{q.context}</span>
+                              </div>
+                            )}
+                            {q.impact_on_story && (
+                              <div>
+                                <span className="font-bold">ผลกระทบต่อเนื้อเรื่อง: </span>
+                                <span className={theme.mutedText}>{q.impact_on_story}</span>
+                              </div>
+                            )}
+                            <div className={`pt-1 border-t border-current/10 font-mono text-[11px] ${theme.mutedText}`}>
+                              ID: {q.id} • อ้างอิง: {(q.source_refs || []).join(', ') || '-'}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Card Footer: Themes + Actions */}
+                      <div className="pt-2 border-t border-current/10 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(q.themes || []).map((t) => (
+                            <button
+                              key={t}
+                              onClick={() => setSelectedTheme(t)}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] border transition ${
+                                selectedTheme === t ? theme.accentBg : `${theme.cardMuted} hover:opacity-80`
+                              }`}
+                            >
+                              <Tag className="w-2.5 h-2.5" />
+                              <span>{t}</span>
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          {hasEvent && (
+                            <button
+                              onClick={() => onSelectEvent(q.related_event_id)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${theme.cardMuted} hover:opacity-80`}
+                            >
+                              <GitCommit className="w-3.5 h-3.5" />
+                              <span>ดูเหตุการณ์</span>
+                            </button>
+                          )}
+                          <button
+                            onClick={() => toggleExpand(q.id)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium ${theme.accentText} hover:underline`}
+                          >
+                            <span>{isExpanded ? 'ซ่อนบริบท' : 'บริบทและผลกระทบ'}</span>
+                            {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div className={`p-3 rounded-2xl border flex items-center justify-between gap-2 ${theme.card}`}>
+                  <button
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={safePage <= 1}
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border ${theme.cardMuted} disabled:opacity-40`}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>ก่อนหน้า</span>
+                  </button>
+                  <span className="text-xs font-medium">
+                    หน้า <strong>{safePage}</strong> / {totalPages} (ทั้งหมด {filteredQuotes.length} คำคม)
+                  </span>
+                  <button
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={safePage >= totalPages}
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border ${theme.cardMuted} disabled:opacity-40`}
+                  >
+                    <span>ถัดไป</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // SLIDE-OVER EVENT DETAIL DRAWER (with Related Quotes)
+    // ============================================================================
+
+    function EventDetailDrawer({
+      eventId,
+      visibleData,
+      theme,
+      darkMode,
+      onClose,
+      onJumpToMap,
+      onJumpToCharacter,
+      onJumpToQuote,
+    }) {
+      const evt = visibleData.events.find((e) => e.id === eventId);
+      if (!evt) return null;
+
+      const loc = visibleData.locations.find((l) => l.id === evt.location_id);
+      const participants = visibleData.characters.filter((c) => (evt.character_ids || []).includes(c.id));
+      const relatedQuotes = visibleData.quotes.filter((q) => q.related_event_id === evt.id);
+
+      return (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs">
+          <div
+            className={`w-full max-w-md h-full overflow-y-auto p-6 border-l shadow-2xl space-y-5 ${theme.card}`}
+            role="dialog"
+            aria-modal="true"
+            aria-label="รายละเอียดเหตุการณ์"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs font-mono opacity-70">{evt.id}</span>
+                <h3 className="text-lg font-bold mt-0.5">{evt.title}</h3>
+              </div>
+              <button
+                onClick={onClose}
+                className={`p-1.5 rounded-lg border ${theme.cardMuted}`}
+                aria-label="ปิดหน้าต่างรายละเอียด"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <VerificationBadge status={evt.verification_status} dark={darkMode} />
+              <span className={`text-xs px-2.5 py-0.5 rounded-full border ${theme.cardMuted}`}>
+                บทที่ {evt.chapter_start}
+                {evt.chapter_end > evt.chapter_start ? `–${evt.chapter_end}` : ''}
+              </span>
+            </div>
+
+            <p className="text-sm leading-relaxed">{evt.summary}</p>
+
+            {loc && (
+              <div className={`p-3.5 rounded-xl border ${theme.cardMuted}`}>
+                <div className="text-xs font-semibold mb-1.5">สถานที่เกิดเหตุการณ์</div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold">{loc.name}</span>
+                  <button
+                    onClick={() => onJumpToMap(loc.id)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold ${theme.accentBg}`}
+                  >
+                    <MapIcon className="w-3.5 h-3.5" />
+                    <span>เปิดดูบนแผนที่</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {relatedQuotes.length > 0 && (
+              <div>
+                <div className="text-xs font-semibold mb-2 flex items-center gap-1.5">
+                  <QuoteIcon className={`w-3.5 h-3.5 ${theme.accentText}`} />
+                  <span>คำคมที่เกี่ยวข้องกับเหตุการณ์นี้ ({relatedQuotes.length})</span>
+                </div>
+                <div className="space-y-2">
+                  {relatedQuotes.map((q) => (
+                    <button
+                      key={q.id}
+                      onClick={() => onJumpToQuote(q)}
+                      className={`w-full text-left p-3 rounded-xl border text-xs transition hover:opacity-85 ${theme.cardMuted}`}
+                    >
+                      <div className="font-bold">{q.title}</div>
+                      <p className="italic opacity-90 mt-1 line-clamp-2">“{q.quote_text}”</p>
+                      <div className={`mt-1 ${theme.mutedText}`}>— {q.speaker_label}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <div className="text-xs font-semibold mb-2">ตัวละครที่เกี่ยวข้อง ({participants.length})</div>
+              <div className="space-y-2">
+                {participants.map((ch) => (
+                  <div
+                    key={ch.id}
+                    className={`flex items-center justify-between p-3 rounded-xl border ${theme.cardMuted}`}
+                  >
+                    <span className="text-sm font-semibold">{ch.name}</span>
+                    <button
+                      onClick={() => onJumpToCharacter(ch.id)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border ${theme.card}`}
+                    >
+                      <Users className="w-3.5 h-3.5" />
+                      <span>ดูช่วงชีวิตตัวละคร</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="text-xs opacity-75 pt-2 border-t border-current/10">
+              อ้างอิงแหล่งข้อมูล: {(evt.source_refs || []).join(', ') || 'ยังไม่มีข้อมูลอ้างอิง'}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
